@@ -148,6 +148,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/me/notifications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations["changeNotifications"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/ingredients/{id}": {
     parameters: {
       query?: never;
@@ -692,6 +708,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/units/{unitId}/purchase-forecast": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["forecast"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/units/{unitId}/movements": {
     parameters: {
       query?: never;
@@ -893,6 +925,7 @@ export interface components {
       role: "ADMIN" | "MANAGER" | "ATTENDANT";
       active: boolean;
       units: components["schemas"]["UnitSummary"][];
+      stockSummaryEnabled: boolean;
     };
     ResetPasswordRequest: {
       password: string;
@@ -1081,6 +1114,9 @@ export interface components {
       currentPassword: string;
       newPassword: string;
     };
+    NotificationSettingsRequest: {
+      stockSummaryEnabled: boolean;
+    };
     IngredientRequest: {
       name: string;
       description?: string;
@@ -1236,6 +1272,32 @@ export interface components {
       totalElements: number;
       /** Format: int32 */
       totalPages: number;
+    };
+    ForecastLine: {
+      ingredient: components["schemas"]["CatalogRef"];
+      supplier: components["schemas"]["CatalogRef"] | null;
+      /** @enum {string} */
+      measureUnit: "KG" | "G" | "L" | "ML" | "UN";
+      /** Format: int32 */
+      historyDays: number;
+      dailyAverage: number | null;
+      balance: number;
+      needsAdjustment: boolean;
+      minimumQuantity: number | null;
+      pendingQuantity: number;
+      suggestedQuantity: number | null;
+      /** Format: int64 */
+      estimatedCostCents: number | null;
+    };
+    PurchaseForecastResponse: {
+      unit: components["schemas"]["UnitSummary"];
+      /** Format: int32 */
+      days: number;
+      /** Format: date */
+      historyFrom: string;
+      /** Format: date */
+      historyTo: string;
+      lines: components["schemas"]["ForecastLine"][];
     };
     PageResponseMovementResponse: {
       content: components["schemas"]["MovementResponse"][];
@@ -1853,6 +1915,30 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  changeNotifications: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NotificationSettingsRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["UserResponse"];
+        };
       };
     };
   };
@@ -2926,6 +3012,30 @@ export interface operations {
         };
         content: {
           "*/*": components["schemas"]["PageResponseStockItemResponse"];
+        };
+      };
+    };
+  };
+  forecast: {
+    parameters: {
+      query?: {
+        days?: number;
+      };
+      header?: never;
+      path: {
+        unitId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["PurchaseForecastResponse"];
         };
       };
     };

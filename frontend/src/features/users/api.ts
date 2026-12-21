@@ -1,4 +1,5 @@
-// Chamadas de /api/users (só admin) e de /api/me/password (qualquer perfil).
+// Chamadas de /api/users (só admin) e de /api/me/password e
+// /api/me/notifications (qualquer perfil).
 // Criar e editar usam corpos diferentes: a senha só vai na criação.
 
 import { api } from "@/lib/api/client";
@@ -29,4 +30,13 @@ export const passwordApi = {
   /** O próprio usuário troca a senha informando a atual. */
   changeOwn: (input: Schema<"ChangePasswordRequest">) =>
     api<void>("/me/password", { method: "PUT", body: JSON.stringify(input) }),
+};
+
+export const notificationsApi = {
+  /** A própria pessoa liga ou desliga os avisos; volta o usuário atualizado. */
+  changeOwn: (input: Schema<"NotificationSettingsRequest">) =>
+    api<ManagedUser>("/me/notifications", {
+      method: "PUT",
+      body: JSON.stringify(input),
+    }),
 };

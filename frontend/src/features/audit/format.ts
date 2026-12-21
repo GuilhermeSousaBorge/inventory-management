@@ -29,6 +29,7 @@ const FIELD_LABELS: Record<string, string> = {
   status: "Situação",
   totalCents: "Total",
   minimum: "Mínimo",
+  stockSummaryEnabled: "Resumo por e-mail",
 };
 
 export function fieldLabel(field: string): string {

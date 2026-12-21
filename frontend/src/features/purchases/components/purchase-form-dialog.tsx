@@ -6,6 +6,9 @@
 // ingrediente, quantidade com medida e o valor total do item (o que está na nota).
 // Ao trocar o ingrediente, a medida volta para a dele.
 //
+// Com "draft", a compra nova abre preenchida (é o que a tela de previsão faz). Continua
+// sendo um rascunho: nada é gravado até a pessoa salvar.
+//
 // A unidade só é escolhida ao criar: o backend não deixa mudar depois.
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -28,19 +31,31 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { FORECAST_KEY } from "@/features/forecast/api";
 import { INGREDIENTS_KEY, ingredientsApi } from "@/features/ingredients/api";
 import { useSupplierOptions } from "@/features/ingredients/hooks";
 import { MOVEMENTS_KEY, STOCK_KEY } from "@/features/stock/api";
 import { QuantityFields } from "@/features/stock/components/quantity-fields";
 import type { Unit } from "@/features/units/api";
-import { formatMoney, parseDecimal, parseMoneyToCents } from "@/lib/format";
+import {
+  centsToText,
+  formatMoney,
+  numberToText,
+  parseDecimal,
+  parseMoneyToCents,
+} from "@/lib/format";
 import { PURCHASES_KEY, type Purchase, purchasesApi } from "../api";
-import { type PurchaseFormValues, purchaseSchema } from "../schemas";
+import {
+  type PurchaseDraft,
+  type PurchaseFormValues,
+  purchaseSchema,
+} from "../schemas";
 
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   purchase?: Purchase;
+  draft?: PurchaseDraft;
   units: Unit[];
   defaultUnitId: string;
 };
@@ -60,11 +75,6 @@ function withCurrent(options: Option[], current: Option[]) {
   ];
 }
 
-/** 2500 centavos viram "25,00" para o campo de valor. */
-function centsToText(cents: number) {
-  return (cents / 100).toFixed(2).replace(".", ",");
-}
-
 function emptyItem(): PurchaseFormValues["items"][number] {
   return { ingredientId: "", amount: "", unit: "KG", total: "" };
 }
@@ -73,6 +83,7 @@ export function PurchaseFormDialog({
   open,
   onOpenChange,
   purchase,
+  draft,
   units,
   defaultUnitId,
 }: Props) {
@@ -102,6 +113,8 @@ export function PurchaseFormDialog({
         queryClient.invalidateQueries({ queryKey: [PURCHASES_KEY] }),
         queryClient.invalidateQueries({ queryKey: [STOCK_KEY] }),
         queryClient.invalidateQueries({ queryKey: [MOVEMENTS_KEY] }),
+        // a compra pendente entra na conta da previsão
+        queryClient.invalidateQueries({ queryKey: [FORECAST_KEY] }),
       ]),
   });
   const form = useForm<PurchaseFormValues>({
@@ -120,23 +133,28 @@ export function PurchaseFormDialog({
       return;
     }
     form.reset({
-      unitId: purchase?.unit.id ?? defaultUnitId,
-      supplierId: purchase?.supplier.id ?? "",
+      unitId: purchase?.unit.id ?? draft?.unitId ?? defaultUnitId,
+      supplierId: purchase?.supplier.id ?? draft?.supplierId ?? "",
       notes: purchase?.notes ?? "",
       items: purchase
         ? purchase.items.map((item) => ({
             ingredientId: item.ingredient.id,
-            amount: String(item.quantity).replace(".", ","),
+            amount: numberToText(item.quantity),
             unit: item.measureUnit,
             total: centsToText(item.totalCents),
           }))
-        : [emptyItem()],
+        : (draft?.items ?? [emptyItem()]),
     });
-  }, [open, purchase, defaultUnitId, form]);
+  }, [open, purchase, draft, defaultUnitId, form]);
 
   const ingredientList = ingredients.data?.content ?? [];
   const ingredientOptions = withCurrent(
-    ingredientList,
+    [
+      ...ingredientList,
+      ...(draft?.ingredients ?? []).filter(
+        (item) => !ingredientList.some((option) => option.id === item.id),
+      ),
+    ],
     purchase?.items.map((item) => item.ingredient) ?? [],
   );
   const supplierOptions = withCurrent(
@@ -151,6 +169,7 @@ export function PurchaseFormDialog({
         ?.measureUnit ??
       purchase?.items.find((item) => item.ingredient.id === ingredientId)
         ?.measureUnit ??
+      draft?.items.find((item) => item.ingredientId === ingredientId)?.unit ??
       "KG"
     );
   }

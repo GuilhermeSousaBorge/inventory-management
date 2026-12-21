@@ -50,6 +50,7 @@ describe("LoginForm", () => {
       role: "ADMIN",
       active: true,
       units: [],
+      stockSummaryEnabled: true,
     });
     renderForm();
 

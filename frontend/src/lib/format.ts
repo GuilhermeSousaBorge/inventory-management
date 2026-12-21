@@ -62,6 +62,16 @@ export function parseMoneyToCents(text: string): number {
   return Math.round(value * 100);
 }
 
+/** O contrário de parseDecimal, para preencher um campo: 1.5 vira "1,5", sem milhar. */
+export function numberToText(value: number): string {
+  return String(value).replace(".", ",");
+}
+
+/** O contrário de parseMoneyToCents: 2500 centavos viram "25,00". */
+export function centsToText(cents: number): string {
+  return (cents / 100).toFixed(2).replace(".", ",");
+}
+
 /**
  * Código curto de um id para a pessoa falar e procurar ("pedido 3f9a1c2e"). Os 8
  * primeiros caracteres de um UUID quase nunca se repetem numa loja; o id inteiro
