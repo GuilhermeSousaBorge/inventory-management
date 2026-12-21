@@ -16,6 +16,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -26,7 +27,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import br.com.easyinventory.IntegrationTest;
 import br.com.easyinventory.TestData;
-import br.com.easyinventory.audit.AuditLogRepository;
 import br.com.easyinventory.shared.security.Role;
 import br.com.easyinventory.users.User;
 import br.com.easyinventory.users.UserRepository;
@@ -40,6 +40,8 @@ import jakarta.servlet.http.Cookie;
  */
 @IntegrationTest
 class AuthRefreshTest {
+
+    private static final String EMAIL = "ana@pizzaria.com";
 
     @Autowired
     private MockMvc mockMvc;
@@ -60,23 +62,26 @@ class AuthRefreshTest {
     private JwtEncoder jwtEncoder;
 
     @Autowired
-    private AuditLogRepository auditLogRepository;
+    private JdbcTemplate jdbc;
 
     /**
      * Este teste não é @Transactional (o refresh precisa ver o que o login gravou), então
-     * limpa o banco à mão. A auditoria sai antes dos usuários porque aponta para eles (FK).
+     * limpa à mão, e só o que é dele. Apagar todos os usuários quebraria na chave
+     * estrangeira quando os testes de concorrência, que também commitam, rodam antes: a
+     * ordem das classes muda de uma máquina para outra. A auditoria e os tokens saem antes
+     * do usuário porque apontam para ele.
      */
     @BeforeEach
     @AfterEach
-    void cleanDatabase() {
-        auditLogRepository.deleteAll();
-        refreshTokenRepository.deleteAll();
-        userRepository.deleteAll();
+    void deleteOwnUser() {
+        jdbc.update("delete from audit_log where user_id in (select id from users where email = ?)", EMAIL);
+        jdbc.update("delete from refresh_tokens where user_id in (select id from users where email = ?)", EMAIL);
+        jdbc.update("delete from users where email = ?", EMAIL);
     }
 
     @Test
     void refreshValidoDevolveCookiesNovosQueFuncionam() throws Exception {
-        testData.user("ana@pizzaria.com", Role.ADMIN);
+        testData.user(EMAIL, Role.ADMIN);
         Cookie oldRefresh = loginRefreshCookie();
 
         var response = mockMvc.perform(refresh(oldRefresh))
@@ -88,12 +93,12 @@ class AuthRefreshTest {
         assertThat(response.getCookie("refresh_token").getValue()).isNotEqualTo(oldRefresh.getValue());
         mockMvc.perform(get("/api/me").cookie(response.getCookie("access_token")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value("ana@pizzaria.com"));
+                .andExpect(jsonPath("$.email").value(EMAIL));
     }
 
     @Test
     void oAntigoFicaRevogadoEONovoEntraNaMesmaFamilia() throws Exception {
-        testData.user("ana@pizzaria.com", Role.ADMIN);
+        testData.user(EMAIL, Role.ADMIN);
         Cookie oldRefresh = loginRefreshCookie();
 
         Cookie newRefresh = mockMvc.perform(refresh(oldRefresh)).andReturn().getResponse().getCookie("refresh_token");
@@ -107,7 +112,7 @@ class AuthRefreshTest {
 
     @Test
     void reusoDeTokenJaTrocadoRevogaAFamiliaInteira() throws Exception {
-        testData.user("ana@pizzaria.com", Role.ADMIN);
+        testData.user(EMAIL, Role.ADMIN);
         Cookie stolen = loginRefreshCookie();
         Cookie legit = mockMvc.perform(refresh(stolen)).andReturn().getResponse().getCookie("refresh_token");
 
@@ -121,7 +126,7 @@ class AuthRefreshTest {
 
     @Test
     void funcionaMesmoComOAccessTokenVencidoNoCookie() throws Exception {
-        User user = testData.user("ana@pizzaria.com", Role.ADMIN);
+        User user = testData.user(EMAIL, Role.ADMIN);
         Cookie oldRefresh = loginRefreshCookie();
 
         mockMvc.perform(refresh(oldRefresh).cookie(expiredAccessToken(user)))
@@ -149,7 +154,7 @@ class AuthRefreshTest {
 
     @Test
     void usuarioDesativadoNaoRenovaASessao() throws Exception {
-        User user = testData.user("ana@pizzaria.com", Role.ADMIN);
+        User user = testData.user(EMAIL, Role.ADMIN);
         Cookie oldRefresh = loginRefreshCookie();
         user.deactivate();
         userRepository.save(user);
@@ -158,7 +163,7 @@ class AuthRefreshTest {
     }
 
     private Cookie loginRefreshCookie() throws Exception {
-        return mockMvc.perform(login("ana@pizzaria.com", PASSWORD)).andReturn().getResponse().getCookie("refresh_token");
+        return mockMvc.perform(login(EMAIL, PASSWORD)).andReturn().getResponse().getCookie("refresh_token");
     }
 
     private MockHttpServletRequestBuilder refresh(Cookie refreshCookie) {

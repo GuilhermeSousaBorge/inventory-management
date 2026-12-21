@@ -67,9 +67,11 @@ Os testes usam `.with(csrf())` para não precisar buscar o token a cada chamada.
 
 Os testes de concorrência (`StockConcurrencyTest`, `OrderConcurrencyTest`) commitam de verdade: unidades com saldo, movimentos e pedidos ficam no banco até o fim da execução. Um teste que apague tabelas inteiras (`unitRepository.deleteAll()`) quebra na chave estrangeira, e só quando roda depois deles. Foi o que aconteceu com o `UnitControllerTest` na F3. Por isso nenhum teste apaga dados dos outros: quem precisa contar registros usa um prefixo próprio na busca, e quem procura o seu usa o id.
 
-### Armadilha: a auditoria aponta para os usuários
+### Armadilha: apagar usuários
 
-Desde a F4, criar, editar ou entrar no sistema grava uma linha em `audit_log`, que tem chave estrangeira para `users`. O `AuthRefreshTest`, que não é `@Transactional` e apaga os usuários entre um teste e outro, passou a quebrar na chave estrangeira. Ele agora apaga a auditoria antes (`auditLogRepository.deleteAll()`). Qualquer teste novo que apague usuários precisa fazer o mesmo.
+Quase toda tabela aponta para `users`: auditoria, sessões, movimentos, pedidos, envios do resumo. O `AuthRefreshTest`, que não é `@Transactional`, apagava **todos** os usuários entre um teste e outro. Isso passava ou quebrava conforme a ordem das classes: se um teste de concorrência rodava antes, os movimentos dele apontavam para usuários que não podiam sair. A ordem depende do sistema de arquivos, então passava numa máquina e falhava no CI. Agora ele apaga só o próprio usuário, pelo e-mail, com a auditoria e os tokens dele antes.
+
+Para procurar esse tipo de dependência, rode a suíte em outra ordem: `./mvnw verify -Dsurefire.runOrder=reversealphabetical`.
 
 ### `RecordingChannel`: nenhum e-mail sai dos testes
 
