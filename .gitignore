@@ -22,10 +22,5 @@ frontend/coverage/
 frontend/*.tsbuildinfo
 frontend/next-env.d.ts
 
-# Legado (só referência)
-legacy/frontend/node_modules/
-legacy/frontend/.next/
-legacy/backend/target/
-
 # Logs
 *.log

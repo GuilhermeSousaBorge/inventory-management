@@ -8,7 +8,6 @@ Monolito em camadas, num repositório com dois projetos: `backend/` (Spring Boot
 backend/            API Spring Boot
 frontend/           App Next.js
 docs/               esta documentação
-legacy/             código antigo, só referência (sai ao fim da Fase 4)
 docker-compose.yml  Postgres de desenvolvimento
 .env.example        todas as variáveis de ambiente
 AGENTS.md           regras para assistentes de IA

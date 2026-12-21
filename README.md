@@ -2,7 +2,7 @@
 
 Controle de estoque para **uma pizzaria com várias unidades**: ingredientes, saldos por loja, compras, ficha técnica das pizzas, baixa automática a cada pedido, alerta de estoque baixo e relatórios.
 
-> **Status:** reescrita em andamento (Fase 0). O código antigo está em [`legacy/`](legacy/) só como referência e sai quando a Fase 4 terminar.
+> **Status:** reescrita concluída até a Fase 4. O código antigo saiu do repositório na F4; quem quiser consultá-lo encontra no histórico do git (antes do PR da F4).
 
 ## Stack
 
