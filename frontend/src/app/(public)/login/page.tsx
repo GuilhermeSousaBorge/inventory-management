@@ -1,3 +1,5 @@
+// Tela de login. Server Component: só monta o layout; o formulário interativo é client.
+
 import {
   Card,
   CardContent,

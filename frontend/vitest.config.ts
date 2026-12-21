@@ -1,3 +1,6 @@
+// Configuração do Vitest: ambiente jsdom (navegador simulado), aliases do tsconfig (@/...)
+// e o setup que roda antes de cada arquivo de teste.
+
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 

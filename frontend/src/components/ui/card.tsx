@@ -1,3 +1,5 @@
+// Componente do shadcn/ui: Card e suas partes (cabeçalho, título, conteúdo).
+
 import type * as React from "react";
 
 import { cn } from "@/lib/utils";

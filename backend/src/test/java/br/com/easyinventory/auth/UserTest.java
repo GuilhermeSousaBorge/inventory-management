@@ -8,6 +8,9 @@ import org.junit.jupiter.api.Test;
 import br.com.easyinventory.shared.domain.Email;
 import br.com.easyinventory.shared.error.InvalidDataException;
 
+/**
+ * Regras da entidade User, sem banco nem Spring.
+ */
 class UserTest {
 
     private static final Email EMAIL = new Email("ana@pizzaria.com");

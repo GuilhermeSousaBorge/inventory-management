@@ -10,6 +10,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.easyinventory.shared.domain.Email;
 
+/**
+ * Regras da sessão: conferir credenciais, emitir e rotacionar refresh tokens e
+ * encerrar a sessão. Não sabe nada de HTTP nem de cookies; isso é do AuthController.
+ * Guia: docs/guias/autenticacao.md
+ */
 @Service
 public class AuthService {
 

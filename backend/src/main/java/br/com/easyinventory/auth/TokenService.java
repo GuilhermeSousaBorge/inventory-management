@@ -17,6 +17,10 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
+/**
+ * Ferramentas de token: gera o JWT de acesso, gera valores aleatórios para o
+ * refresh e calcula o hash que vai para o banco.
+ */
 @Service
 public class TokenService {
 

@@ -8,6 +8,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
+/**
+ * Conversão do Page do Spring para o formato de lista da API.
+ */
 class PageResponseTest {
 
     @Test

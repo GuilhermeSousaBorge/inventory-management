@@ -1,3 +1,6 @@
+// Formulário de login usado como o usuário usa: digita, clica e vê o resultado.
+// A API é substituída por um spy; o roteador do Next por um mock.
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

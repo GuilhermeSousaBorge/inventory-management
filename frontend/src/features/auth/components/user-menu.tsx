@@ -1,5 +1,7 @@
 "use client";
 
+// Nome e perfil do usuário logado, com o botão de sair. Lê do cache do useMe.
+
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { roleLabels } from "../api";

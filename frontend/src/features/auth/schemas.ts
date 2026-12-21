@@ -1,3 +1,5 @@
+// Regras do formulário de login (zod). O tipo LoginInput sai do próprio schema.
+
 import { z } from "zod";
 
 export const loginSchema = z.object({

@@ -1,5 +1,7 @@
 "use client";
 
+// Componente do shadcn/ui: liga react-hook-form a rótulo, campo e mensagem de erro com acessibilidade.
+
 import type { Label as LabelPrimitive } from "radix-ui";
 import { Slot } from "radix-ui";
 import * as React from "react";

@@ -1,5 +1,7 @@
 "use client";
 
+// Componente do shadcn/ui sobre o Label do Radix.
+
 import { Label as LabelPrimitive } from "radix-ui";
 import type * as React from "react";
 

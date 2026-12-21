@@ -1,3 +1,5 @@
+// Cliente HTTP: CSRF, conversão de erro, refresh automático. O fetch é um mock.
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, setSessionExpiredHandler } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";

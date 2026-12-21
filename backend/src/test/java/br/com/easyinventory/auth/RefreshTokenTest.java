@@ -7,6 +7,9 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Regras da entidade RefreshToken (rotação, revogação, validade), sem banco nem Spring.
+ */
 class RefreshTokenTest {
 
     private final UUID userId = UUID.randomUUID();
