@@ -66,6 +66,7 @@ As regras abaixo já estão decididas. Cada fase acrescenta as suas aqui, no mes
 - Ingrediente: nome (único), categoria (obrigatória), medida, fornecedor padrão (opcional) e descrição. Saldo, estoque mínimo e custo ficam para a F2; validade não existe (sem lotes).
 - Categoria e fornecedor escolhidos num ingrediente precisam estar ativos; ao editar, manter os atuais é permitido mesmo se foram desativados.
 - A medida de um ingrediente só muda dentro da mesma grandeza (kg para g, nunca kg para L).
+- Não há cadastro de embalagens ("saco de 25 kg", "caixa com 12 un"): compras e movimentações são lançadas direto em kg, g, L, ml ou un.
 
 ## Tipos de movimentação
 
@@ -89,6 +90,5 @@ O código fica no banco e na API; o rótulo aparece na tela.
 
 Decisões que ainda precisam do Guilherme antes da fase indicada:
 
-- **Antes da F2: embalagens.** A tabela de conversão de medidas (kg = 1000 g) está pronta (ADR 011). Falta decidir se haverá conversão por embalagem ("saco de 25 kg", "caixa com 12 un"), por ingrediente ou por fornecedor, para usar nas compras.
 
 - **Antes da F3: estorno do cancelamento.** Decidido: o estoque baixa quando o pedido entra em preparo, e volta se o pedido for cancelado depois disso. Falta escolher como a volta é registrada (por exemplo, um movimento inverso `ORDER_REVERSAL` ou uma marcação na baixa original). As opções serão discutidas antes da F3.

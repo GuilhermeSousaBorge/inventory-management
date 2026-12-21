@@ -16,4 +16,4 @@ Ingredientes são comprados e consumidos em medidas diferentes (compra em kg, fi
 ## Consequências
 - Soma, ficha técnica e relatórios nunca precisam converter no banco.
 - O banco guarda números maiores (25 kg vira 25000 g); a tela converte para mostrar.
-- Conversões por embalagem ("saco de 25 kg", "caixa com 12 un") não entram aqui: se forem necessárias, serão outra tabela, no banco, junto das compras.
+- Não há conversão por embalagem ("saco de 25 kg", "caixa com 12 un"): decidido em 2026-12-21 que compras e movimentações são lançadas direto nas medidas acima.
