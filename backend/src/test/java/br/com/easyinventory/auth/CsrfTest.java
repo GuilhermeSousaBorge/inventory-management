@@ -1,6 +1,5 @@
 package br.com.easyinventory.auth;
 
-import static br.com.easyinventory.auth.AuthTestSupport.activeUser;
 import static br.com.easyinventory.auth.AuthTestSupport.PASSWORD;
 import static br.com.easyinventory.auth.AuthTestSupport.rawLogin;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,13 +10,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.annotation.DirtiesContext.ClassMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.easyinventory.IntegrationTest;
+import br.com.easyinventory.TestData;
+import br.com.easyinventory.shared.security.Role;
+import br.com.easyinventory.users.User;
+import br.com.easyinventory.users.UserRepository;
 import jakarta.servlet.http.Cookie;
 
 /**
@@ -40,7 +42,7 @@ class CsrfTest {
     private UserRepository userRepository;
 
     @Autowired
-    private PasswordEncoder passwordEncoder;
+    private TestData testData;
 
     @Test
     void getCsrfEntregaCookieLegivelPeloJavascript() throws Exception {
@@ -53,7 +55,7 @@ class CsrfTest {
 
     @Test
     void loginComCookieEHeaderIguaisFunciona() throws Exception {
-        activeUser(userRepository, passwordEncoder, "ana@pizzaria.com", Role.ADMIN);
+        testData.user("ana@pizzaria.com", Role.ADMIN);
         Cookie xsrf = csrfCookie();
 
         mockMvc.perform(rawLogin("ana@pizzaria.com", PASSWORD).cookie(xsrf).header("X-XSRF-TOKEN", xsrf.getValue()))
@@ -62,7 +64,7 @@ class CsrfTest {
 
     @Test
     void semTokenOuComHeaderErradoVolta403() throws Exception {
-        activeUser(userRepository, passwordEncoder, "ana@pizzaria.com", Role.ADMIN);
+        testData.user("ana@pizzaria.com", Role.ADMIN);
         Cookie xsrf = csrfCookie();
 
         mockMvc.perform(rawLogin("ana@pizzaria.com", PASSWORD)).andExpect(status().isForbidden());

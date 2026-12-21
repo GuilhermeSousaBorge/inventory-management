@@ -18,7 +18,8 @@ export default function RootLayout({
     <html lang="pt-BR" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         <Providers>{children}</Providers>
-        <Toaster />
+        {/* embaixo à direita: no topo o aviso cobria o nome do usuário no cabeçalho */}
+        <Toaster position="bottom-right" />
       </body>
     </html>
   );

@@ -31,14 +31,18 @@ Pacotes (`br.com.easyinventory.<modulo>`), cada um com seus controllers, service
 
 | Módulo | Fase | Conteúdo |
 | --- | --- | --- |
-| `shared` | F0 | Erros, `PageResponse`, tipos de valor (`Email`, depois `Quantity` e `Money`), OpenAPI |
-| `auth` | F0 | Login, refresh, logout, usuário logado, segurança |
-| `units`, `users`, `catalog` | F1 | Unidades, gestão de usuários, ingredientes, categorias, fornecedores |
+| `shared` | F0 | Erros, `PageResponse`, busca, tipos de valor (`Email`, `Cnpj`, `MeasureUnit`, `Quantity`, depois `Money`), `Role` e `CurrentUser`, OpenAPI |
+| `auth` | F0 | Login, refresh, logout, CSRF, segurança e a montagem do `CurrentUser` a cada requisição |
+| `units` | F1 | Unidades e o escopo por unidade (`requireAccess`) |
+| `users` | F1 | Entidade `User`, vínculo com unidades, gestão de usuários, `/api/me` |
+| `catalog` | F1 | Categorias, fornecedores, ingredientes e a tabela de medidas |
 | `stock`, `purchases` | F2 | Saldos, movimentações, compras |
 | `menu`, `orders` | F3 | Produtos, variações, ficha técnica, pedidos |
 | `alerts`, `reports`, `audit` | F4 | Estoque baixo, relatórios, auditoria |
 
-Um módulo só chama outro pelo Service público dele, nunca pelo Repository.
+Um módulo só chama outro pelo Service público dele, nunca pelo Repository. Quando a chamada criaria um ciclo (users avisar o auth, que já depende de users), o módulo publica um evento do Spring e o outro reage.
+
+Dependências atuais: `auth → users → units`; todos dependem de `shared`. `catalog` só depende de `shared`.
 
 ### Regras de código
 
@@ -57,7 +61,9 @@ Um módulo só chama outro pelo Service público dele, nunca pelo Repository.
 | Erro | `ProblemDetail` (RFC 9457) + `code` estável + `errors` por campo |
 
 - Rotas em `/api/...`, nomes no plural (`/api/units`).
-- `size` padrão 20, máximo 100.
+- `size` padrão 20, máximo 100. Listas de cadastro aceitam `search` e `active`.
+- Desativar e reativar: `POST /api/x/{id}/deactivate` e `/activate`. Não há `DELETE` (ADR 010).
+- Única lista sem paginação: `GET /api/measure-units`, que é fixa e tem 5 itens.
 - Datas ISO 8601 com fuso; dinheiro em centavos (`priceCents`); enums como texto.
 - A documentação interativa fica em `http://localhost:8080/swagger-ui` (só em dev).
 
@@ -67,7 +73,7 @@ Toda a sessão vive em cookies HttpOnly (ADR 004). O JavaScript nunca vê token.
 
 | Cookie | Conteúdo | Validade | Path |
 | --- | --- | --- | --- |
-| `access_token` | JWT (id do usuário e perfil) | 15 min | `/` |
+| `access_token` | JWT só com o id do usuário | 15 min | `/` |
 | `refresh_token` | Opaco, hash no banco, rotativo | 30 dias | `/api/auth` |
 | `has_session` | `1`, sem segredo; usado só pelo `proxy.ts` | 30 dias | `/` |
 | `XSRF-TOKEN` | Token CSRF, legível pelo JS | sessão | `/` |
@@ -79,6 +85,9 @@ Toda a sessão vive em cookies HttpOnly (ADR 004). O JavaScript nunca vê token.
 | `POST /api/auth/refresh` | Troca o refresh por um novo e renova o access |
 | `POST /api/auth/logout` | Revoga o refresh e apaga os cookies |
 | `GET /api/me` | Usuário logado |
+| `PUT /api/me/password` | Troca da própria senha |
+
+A cada requisição o backend valida o JWT e busca o usuário no banco: perfil e unidades vêm de lá, e usuário inativo recebe 401 na hora (ADR 009).
 
 ## Frontend
 
@@ -89,6 +98,7 @@ src/app/(public)/       login
 src/app/(app)/          área logada (layout com o usuário e o botão de sair)
 src/features/<x>/       api.ts, hooks.ts, schemas.ts, components/
 src/components/ui/      shadcn
+src/components/resource/ peças das telas de cadastro (tabela, busca, paginação, formulário)
 src/lib/api/            cliente HTTP, ApiError e tipos gerados do OpenAPI
 src/proxy.ts            manda para /login quem não tem sessão
 tests/                  Vitest
@@ -97,4 +107,4 @@ tests/                  Vitest
 - O navegador só chama `/api/*`; o `next.config.ts` repassa ao backend (`API_INTERNAL_URL`).
 - O cliente (`src/lib/api/client.ts`) envia o `X-XSRF-TOKEN`, e em 401 renova a sessão uma vez e repete a chamada.
 - Tipos da API vêm de `src/lib/api/schema.d.ts`, gerado por `npm run api:types` com o backend rodando. Nunca escritos à mão.
-- Esconder botão por perfil é conveniência; quem garante o acesso é o backend.
+- Esconder botão por perfil é conveniência (`features/auth/permissions.ts`); quem garante o acesso é o backend.

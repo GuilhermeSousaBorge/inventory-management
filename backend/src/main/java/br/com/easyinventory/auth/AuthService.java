@@ -4,46 +4,43 @@ import java.time.Duration;
 import java.time.ZonedDateTime;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.easyinventory.shared.domain.Email;
+import br.com.easyinventory.users.UserResponse;
+import br.com.easyinventory.users.UserService;
 
 /**
  * Regras da sessão: conferir credenciais, emitir e rotacionar refresh tokens e
  * encerrar a sessão. Não sabe nada de HTTP nem de cookies; isso é do AuthController.
+ * Usuários vêm do UserService (módulo users), nunca direto do repositório de outro módulo.
  * Guia: docs/guias/autenticacao.md
  */
 @Service
 public class AuthService {
 
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final RefreshTokenRepository refreshTokenRepository;
     private final TokenService tokenService;
-    private final PasswordEncoder passwordEncoder;
     private final Duration refreshTtl;
 
-    public AuthService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository,
-            TokenService tokenService, PasswordEncoder passwordEncoder,
-            @Value("${app.jwt.refresh-ttl}") Duration refreshTtl) {
-        this.userRepository = userRepository;
+    public AuthService(UserService userService, RefreshTokenRepository refreshTokenRepository,
+            TokenService tokenService, @Value("${app.jwt.refresh-ttl}") Duration refreshTtl) {
+        this.userService = userService;
         this.refreshTokenRepository = refreshTokenRepository;
         this.tokenService = tokenService;
-        this.passwordEncoder = passwordEncoder;
         this.refreshTtl = refreshTtl;
     }
 
     @Transactional
     public Session login(LoginRequest request) {
-        User user = userRepository.findByEmail(toEmail(request.email()))
-                .filter(User::isActive)
-                .filter(found -> passwordEncoder.matches(request.password(), found.getPasswordHash()))
+        UserResponse user = userService.authenticate(toEmail(request.email()), request.password())
                 .orElseThrow(InvalidCredentialsException::new);
 
         String rawRefresh = tokenService.newRawToken();
-        refreshTokenRepository.save(RefreshToken.issue(user.getId(), tokenService.sha256(rawRefresh), nextExpiry()));
-        return new Session(UserResponse.from(user), tokenService.createAccessToken(user), rawRefresh);
+        refreshTokenRepository.save(RefreshToken.issue(user.id(), tokenService.sha256(rawRefresh), nextExpiry()));
+        return new Session(user, tokenService.createAccessToken(user.id()), rawRefresh);
     }
 
     /**
@@ -65,13 +62,12 @@ public class AuthService {
         if (current.isExpired()) {
             throw new InvalidRefreshTokenException();
         }
-        User user = userRepository.findById(current.getUserId())
-                .filter(User::isActive)
+        UserResponse user = userService.findActive(current.getUserId())
                 .orElseThrow(InvalidRefreshTokenException::new);
 
         String newRawRefresh = tokenService.newRawToken();
         refreshTokenRepository.save(current.rotate(tokenService.sha256(newRawRefresh), nextExpiry()));
-        return new Session(UserResponse.from(user), tokenService.createAccessToken(user), newRawRefresh);
+        return new Session(user, tokenService.createAccessToken(user.id()), newRawRefresh);
     }
 
     /** Sair sem sessão não é erro: o resultado final é o mesmo. */

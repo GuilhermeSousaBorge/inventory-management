@@ -1,7 +1,6 @@
 package br.com.easyinventory.auth;
 
 import static br.com.easyinventory.auth.AuthTestSupport.PASSWORD;
-import static br.com.easyinventory.auth.AuthTestSupport.activeUser;
 import static br.com.easyinventory.auth.AuthTestSupport.login;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -16,11 +15,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.easyinventory.IntegrationTest;
+import br.com.easyinventory.TestData;
+import br.com.easyinventory.shared.security.Role;
+import br.com.easyinventory.users.User;
+import br.com.easyinventory.users.UserRepository;
 import jakarta.servlet.http.Cookie;
 
 /** POST /api/auth/login, POST /api/auth/logout e GET /api/me. */
@@ -41,11 +43,11 @@ class AuthControllerTest {
     private TokenService tokenService;
 
     @Autowired
-    private PasswordEncoder passwordEncoder;
+    private TestData testData;
 
     @Test
     void loginCorretoGravaOsDoisCookiesEDevolveOUsuario() throws Exception {
-        activeUser(userRepository, passwordEncoder, "ana@pizzaria.com", Role.MANAGER);
+        testData.user("ana@pizzaria.com", Role.MANAGER);
 
         mockMvc.perform(login("ana@pizzaria.com", PASSWORD))
                 .andExpect(status().isOk())
@@ -67,14 +69,14 @@ class AuthControllerTest {
 
     @Test
     void emailComMaiusculasTambemEntra() throws Exception {
-        activeUser(userRepository, passwordEncoder, "ana@pizzaria.com", Role.ADMIN);
+        testData.user("ana@pizzaria.com", Role.ADMIN);
 
         mockMvc.perform(login("ANA@Pizzaria.com", PASSWORD)).andExpect(status().isOk());
     }
 
     @Test
     void refreshTokenFicaNoBancoSoComoHash() throws Exception {
-        activeUser(userRepository, passwordEncoder, "ana@pizzaria.com", Role.ADMIN);
+        testData.user("ana@pizzaria.com", Role.ADMIN);
 
         String raw = mockMvc.perform(login("ana@pizzaria.com", PASSWORD))
                 .andReturn().getResponse().getCookie("refresh_token").getValue();
@@ -88,7 +90,7 @@ class AuthControllerTest {
     @Test
     void senhaErradaEEmailInexistenteDaoAMesmaResposta() throws Exception {
         // quem tenta adivinhar não descobre quais e-mails existem
-        activeUser(userRepository, passwordEncoder, "ana@pizzaria.com", Role.ADMIN);
+        testData.user("ana@pizzaria.com", Role.ADMIN);
 
         String wrongPassword = mockMvc.perform(login("ana@pizzaria.com", "errada"))
                 .andExpect(status().isUnauthorized())
@@ -111,7 +113,7 @@ class AuthControllerTest {
 
     @Test
     void usuarioInativoNaoEntra() throws Exception {
-        User user = activeUser(userRepository, passwordEncoder, "ana@pizzaria.com", Role.ADMIN);
+        User user = testData.user("ana@pizzaria.com", Role.ADMIN);
         user.deactivate();
         userRepository.save(user);
 
@@ -134,7 +136,7 @@ class AuthControllerTest {
 
     @Test
     void meDevolveOUsuarioDoCookie() throws Exception {
-        activeUser(userRepository, passwordEncoder, "ana@pizzaria.com", Role.ATTENDANT);
+        testData.user("ana@pizzaria.com", Role.ATTENDANT);
         Cookie access = mockMvc.perform(login("ana@pizzaria.com", PASSWORD))
                 .andReturn().getResponse().getCookie("access_token");
 
@@ -152,15 +154,15 @@ class AuthControllerTest {
     @Test
     void tokenNoHeaderAuthorizationNaoEAceito() throws Exception {
         // ADR 004: o token só vale vindo do cookie
-        User user = activeUser(userRepository, passwordEncoder, "ana@pizzaria.com", Role.ADMIN);
+        User user = testData.user("ana@pizzaria.com", Role.ADMIN);
 
-        mockMvc.perform(get("/api/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenService.createAccessToken(user)))
+        mockMvc.perform(get("/api/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenService.createAccessToken(user.getId())))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void logoutRevogaORefreshEApagaOsCookies() throws Exception {
-        activeUser(userRepository, passwordEncoder, "ana@pizzaria.com", Role.ADMIN);
+        testData.user("ana@pizzaria.com", Role.ADMIN);
         Cookie refresh = mockMvc.perform(login("ana@pizzaria.com", PASSWORD))
                 .andReturn().getResponse().getCookie("refresh_token");
 

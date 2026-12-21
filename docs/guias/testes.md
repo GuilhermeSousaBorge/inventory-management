@@ -4,8 +4,8 @@
 
 | Tipo | Exemplo | Sobe o Spring? | Banco | Para quê |
 | --- | --- | --- | --- | --- |
-| Unidade | `EmailTest`, `UserTest`, `RefreshTokenTest` | Não | Nenhum | Regras de tipos e entidades; rodam em milissegundos |
-| Integração | `AuthControllerTest`, `AuthRefreshTest`, `CsrfTest` | Sim | Postgres no Docker | Requisição HTTP de verdade passando por segurança, service, banco |
+| Unidade | `EmailTest`, `CnpjTest`, `QuantityTest`, `UserTest` | Não | Nenhum | Regras de tipos e entidades; rodam em milissegundos |
+| Integração | `AuthControllerTest`, `UnitControllerTest`, `AccessRevocationTest`, `IngredientControllerTest` | Sim | Postgres no Docker | Requisição HTTP de verdade passando por segurança, service, banco |
 
 **Regra:** toda regra de negócio ou de acesso tem teste de integração.
 
@@ -21,6 +21,22 @@ Anotação própria que junta tudo que um teste de integração precisa:
 **Por que Postgres de verdade e não H2:** o H2 imita o Postgres, mas não é igual (índices funcionais como `lower(email)`, tipos, `CHECK`). Um teste que passa no H2 pode falhar em produção.
 
 O Spring guarda o contexto em cache entre classes de teste com a mesma configuração, então o container e a aplicação sobem uma vez só.
+
+### `TestData`: dados prontos para os testes
+
+Quase todo teste precisa de uma unidade, de um usuário de certo perfil e de uma sessão. O `TestData` (entra pelo `@IntegrationTest`) faz isso:
+
+```java
+Cookie admin = testData.sessionOf(testData.admin("dono@pizzaria.com"));
+User bia = testData.user("bia@pizzaria.com", Role.MANAGER); // ganha uma unidade nova
+mockMvc.perform(get("/api/units").cookie(admin))...
+```
+
+`sessionOf(user)` gera o cookie `access_token` direto pelo `TokenService`, sem passar pelo login, o que deixa os testes mais rápidos. Os testes de login continuam fazendo o login de verdade.
+
+### Testes de acesso
+
+Toda regra de acesso tem teste de integração com o perfil que pode e com o que não pode. Exemplos: o atendente recebe 403 ao criar categoria; o gerente recebe 404 ao abrir a unidade de outra pessoa; o `AccessRevocationTest` prova que um access token ainda válido para de funcionar logo depois que o admin desativa o usuário.
 
 ### `@Transactional` nos testes
 
@@ -43,6 +59,8 @@ Vitest com Testing Library, em ambiente `jsdom` (um navegador simulado).
 
 - `tests/client.test.ts`: o cliente HTTP, com `fetch` substituído por um mock (`vi.stubGlobal`). Confere CSRF, conversão de erro, refresh e repetição.
 - `tests/login-form.test.tsx`: o formulário como o usuário usa (digita, clica, vê a mensagem). A API é substituída com `vi.spyOn(authApi, "login")`.
+- `tests/units-page.test.tsx`: o que cada perfil vê na tela de unidades (admin tem botões de gestão; atendente não).
+- `tests/resource.test.ts`, `tests/form-errors.test.tsx`, `tests/users-schema.test.ts`: a fábrica de chamadas, o erro do backend indo para o campo certo e as regras do formulário de usuário.
 
 **Testing Library:** busca elementos como o usuário os vê (`getByLabelText("E-mail")`, `getByRole("button", { name: "Entrar" })`), não por classe CSS. Isso também verifica a acessibilidade.
 

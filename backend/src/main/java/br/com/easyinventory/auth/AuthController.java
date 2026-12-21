@@ -4,16 +4,19 @@ import java.time.Duration;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.easyinventory.users.UserResponse;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
@@ -71,11 +74,23 @@ public class AuthController {
     @ApiResponse(responseCode = "204", description = "Sessão encerrada e cookies apagados")
     public ResponseEntity<Void> logout(@CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken) {
         authService.logout(refreshToken);
-        HttpHeaders headers = new HttpHeaders();
-        headers.add(HttpHeaders.SET_COOKIE, cookie(ACCESS_COOKIE, "", "/", Duration.ZERO).toString());
-        headers.add(HttpHeaders.SET_COOKIE, cookie(REFRESH_COOKIE, "", REFRESH_PATH, Duration.ZERO).toString());
-        headers.add(HttpHeaders.SET_COOKIE, cookie(SESSION_COOKIE, "", "/", Duration.ZERO).toString());
-        return ResponseEntity.noContent().headers(headers).build();
+        return ResponseEntity.noContent().headers(clearedCookies()).build();
+    }
+
+    /**
+     * Refresh recusado (sessão vencida, revogada ou usuário desativado): além do 401, apaga
+     * os cookies. Sem isso o has_session continuaria no navegador, o proxy.ts mandaria
+     * quem está em /login de volta para /inicio, a API daria 401 de novo e a tela ficaria
+     * num vaivém sem fim entre as duas páginas.
+     *
+     * Um @ExceptionHandler dentro do controller vale só para as rotas dele e tem
+     * prioridade sobre o GlobalExceptionHandler.
+     */
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ResponseEntity<ProblemDetail> invalidRefresh(InvalidRefreshTokenException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
+        problem.setProperty("code", ex.getCode());
+        return ResponseEntity.status(ex.getStatus()).headers(clearedCookies()).body(problem);
     }
 
     /**
@@ -87,6 +102,14 @@ public class AuthController {
     public ResponseEntity<Void> csrf(@Parameter(hidden = true) CsrfToken csrfToken) {
         csrfToken.getToken();
         return ResponseEntity.noContent().build();
+    }
+
+    private HttpHeaders clearedCookies() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.SET_COOKIE, cookie(ACCESS_COOKIE, "", "/", Duration.ZERO).toString());
+        headers.add(HttpHeaders.SET_COOKIE, cookie(REFRESH_COOKIE, "", REFRESH_PATH, Duration.ZERO).toString());
+        headers.add(HttpHeaders.SET_COOKIE, cookie(SESSION_COOKIE, "", "/", Duration.ZERO).toString());
+        return headers;
     }
 
     private HttpHeaders sessionCookies(Session session) {

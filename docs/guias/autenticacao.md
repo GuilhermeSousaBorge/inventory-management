@@ -9,7 +9,9 @@ Toda a sessão vive em cookies `HttpOnly`, que o JavaScript não consegue ler (A
 | `AuthController` | backend | Endpoints de login, refresh, logout e CSRF; grava e apaga os cookies |
 | `AuthService` | backend | Confere senha, cria e roda os refresh tokens, detecta reuso |
 | `TokenService` | backend | Gera o JWT, gera tokens aleatórios e calcula hash |
-| `SecurityConfig` | backend | Diz o que é público, de onde vem o token e como vira permissão |
+| `SecurityConfig` | backend | Diz o que é público, de onde vem o token e quem o transforma em usuário |
+| `CurrentUserConverter` | backend | Busca o usuário no banco a cada requisição e monta o `CurrentUser` (ADR 009) |
+| `SessionRevocationListener` | backend | Revoga os refresh tokens quando o acesso de alguém muda |
 | `RefreshToken` | backend | Entidade do refresh token (só o hash fica no banco) |
 | `next.config.ts` | front | Repassa `/api/*` para o backend |
 | `src/lib/api/client.ts` | front | Envia o CSRF e renova a sessão em caso de 401 |
@@ -19,14 +21,14 @@ Toda a sessão vive em cookies `HttpOnly`, que o JavaScript não consegue ler (A
 
 | Cookie | Conteúdo | Validade | Path | Por que esse path |
 | --- | --- | --- | --- | --- |
-| `access_token` | JWT com id e perfil | 15 min | `/` | Vai em toda chamada da API |
+| `access_token` | JWT só com o id do usuário | 15 min | `/` | Vai em toda chamada da API |
 | `refresh_token` | Texto aleatório | 30 dias | `/api/auth` | Só vai para os endpoints de sessão; diminui a exposição |
 | `has_session` | `1` | 30 dias | `/` | Só para o `proxy.ts` saber que existe sessão |
 | `XSRF-TOKEN` | Token CSRF | sessão | `/` | Lido pelo JS e devolvido no header |
 
 Todos são `SameSite=Lax` (o navegador não manda em requisições POST vindas de outro site) e `Secure` em produção (só via https).
 
-**Access curto, refresh longo:** o JWT é validado sem ir ao banco (rápido), mas não dá para "cancelar" um JWT antes de vencer. Por isso ele dura só 15 minutos. O refresh fica no banco e pode ser revogado a qualquer momento.
+**Access curto, refresh longo:** sozinho, um JWT não pode ser "cancelado" antes de vencer: a assinatura continua válida. Por isso ele dura só 15 minutos, e o refresh, que fica no banco, pode ser revogado a qualquer momento. Desde a F1 o backend também confere o usuário no banco a cada requisição (veja abaixo), então desativar alguém vale na hora mesmo com um access ainda dentro da validade.
 
 ## Login
 
@@ -58,8 +60,29 @@ Detalhes do `AuthService.login`:
 
 1. `accessTokenFromCookie()` busca o JWT no cookie `access_token`. O header `Authorization` é ignorado de propósito.
 2. O `JwtDecoder` confere a assinatura (HS256 com o `JWT_SECRET`) e a validade. Se falhar, a resposta é 401.
-3. `roleToAuthority()` transforma o claim `role: "ADMIN"` na permissão `ROLE_ADMIN`, que é o que o `hasRole("ADMIN")` procura.
-4. O controller recebe o token já validado: `@AuthenticationPrincipal Jwt jwt`, e `jwt.getSubject()` é o id do usuário.
+3. O `CurrentUserConverter` pega o id (`subject`) do token e chama `UserService.findCurrentUser(id)`. Se o usuário não existe ou está inativo, lança `InvalidBearerTokenException` e a resposta é 401. Se está ativo, monta um `CurrentUser` com id, perfil e unidades, **lidos do banco**, e a permissão `ROLE_<perfil>`, que é o que o `hasRole('ADMIN')` procura.
+4. O controller recebe o `CurrentUser` em `@AuthenticationPrincipal CurrentUser user` e o repassa ao service.
+
+```mermaid
+sequenceDiagram
+    participant B as Navegador
+    participant F as Filtro JWT
+    participant C as CurrentUserConverter
+    participant DB as Postgres
+    participant K as Controller
+
+    B->>F: GET /api/units (cookie access_token)
+    F->>F: assinatura e validade OK
+    F->>C: Jwt (subject = id)
+    C->>DB: SELECT usuário + unidades WHERE id = ?
+    DB-->>C: ativo, MANAGER, [unidade A]
+    C-->>F: CurrentUserAuthentication (ROLE_MANAGER)
+    F->>K: requisição autenticada
+```
+
+**Por que buscar no banco toda vez (ADR 009):** é o único jeito de "cancelar" um JWT antes de ele vencer. O custo é uma consulta por chave primária, com as unidades no mesmo `SELECT` (`@EntityGraph`). Em troca, desativar alguém ou mudar o perfil vale na próxima requisição.
+
+**Revogação das sessões:** desativar, mudar o perfil ou redefinir a senha publica o evento `UserAccessRevokedEvent`. O `SessionRevocationListener` (módulo auth) revoga todos os refresh tokens daquele usuário, na mesma transação. É um evento, e não uma chamada direta, porque o auth já depende do users (login); se o users chamasse o auth, os dois dependeriam um do outro.
 
 ## CSRF
 
@@ -76,6 +99,8 @@ Quando o access vence, a API responde 401. O `client.ts` então:
 1. Chama `POST /api/auth/refresh` (o navegador manda o `refresh_token`, porque o path bate).
 2. Se der certo, recebe cookies novos e repete a requisição original.
 3. Se falhar, a sessão acabou de vez: vai para `/login`.
+
+Quando o refresh é recusado, o backend também apaga os cookies (inclusive o `has_session`). Sem isso, o `proxy.ts` acharia que ainda há sessão e mandaria quem chegou em `/login` de volta para `/inicio`, onde a API daria 401 de novo: um vaivém sem fim. Esse caso apareceu ao testar a desativação de um usuário logado.
 
 Vários 401 ao mesmo tempo disparam um único refresh (a variável `refreshing` guarda a promessa em andamento).
 

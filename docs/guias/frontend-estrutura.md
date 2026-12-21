@@ -11,17 +11,22 @@ src/
 │   ├── providers.tsx         QueryClientProvider (TanStack Query)
 │   ├── page.tsx              "/" redireciona para /inicio
 │   ├── (public)/login/       tela de login
-│   └── (app)/                área logada; layout.tsx com cabeçalho e usuário
-│       └── inicio/
+│   └── (app)/                área logada; layout.tsx com menu e usuário
+│       ├── inicio/
+│       ├── unidades/ usuarios/ categorias/ fornecedores/ ingredientes/
+│       └── minha-conta/
 ├── features/<nome>/          tudo de uma funcionalidade
 │   ├── api.ts                chamadas à API
 │   ├── hooks.ts              hooks do TanStack Query
 │   ├── schemas.ts            validação de formulário (zod)
 │   └── components/           componentes da funcionalidade
-├── components/ui/            componentes base do shadcn (Button, Input, Card, Form)
+├── components/ui/            componentes base do shadcn (Button, Input, Dialog, Table...)
+├── components/resource/      peças das telas de cadastro (veja abaixo)
+├── components/app-nav.tsx    menu da área logada, filtrado por perfil
 ├── lib/
 │   ├── api/client.ts         cliente HTTP (CSRF, refresh automático)
 │   ├── api/errors.ts         ApiError
+│   ├── api/resource.ts       fábrica de chamadas CRUD (resourceApi)
 │   ├── api/schema.d.ts       tipos gerados do OpenAPI (não editar à mão)
 │   ├── api/types.ts          atalho Schema<"NomeDoDto">
 │   └── utils.ts              cn() para juntar classes do Tailwind
@@ -55,6 +60,27 @@ Uma função `api<T>(path, init)` sobre o `fetch` nativo:
 - Resposta com erro vira `ApiError` com `status`, `code` e `fieldErrors`.
 
 Detalhes do porquê estão em [autenticacao.md](autenticacao.md).
+
+## Telas de cadastro
+
+Unidades, usuários, categorias, fornecedores e ingredientes seguem o mesmo contrato na API (lista paginada com `search` e `active`, criar, editar, desativar e reativar). Por isso as partes repetidas foram extraídas:
+
+| Peça | Onde | Faz |
+| --- | --- | --- |
+| `resourceApi(path)` | `lib/api/resource.ts` | Gera `list`, `get`, `create`, `update`, `deactivate`, `activate` para um caminho |
+| `useResourceList`, `useSaveResource`, `useToggleActive` | `components/resource/hooks.ts` | Hooks do TanStack Query; salvar ou desativar invalida o cache do recurso |
+| `useListState` | `components/resource/hooks.ts` | Busca com espera de 300 ms, "mostrar inativos" e página |
+| `ListToolbar`, `ResourceTable`, `Pagination`, `RowActions` | `components/resource/` | Barra de busca, tabela com situação e ações, paginação |
+| `FormDialog`, `TextField` | `components/resource/` | Janela do formulário e campo de texto com rótulo e erro |
+| `showApiError` | `components/resource/form-errors.ts` | Põe o erro do backend embaixo do campo certo, pelo `code` |
+
+Uma feature nova de cadastro precisa só de: `api.ts` (tipos gerados + `resourceApi`), `schemas.ts` (zod), o formulário e a página, que descreve as colunas.
+
+**Tipos sem escrever à mão:** `resourceApi<Unit, UnitInput, UnitPage>("/units")` recebe os três tipos gerados do OpenAPI (`Schema<"UnitResponse">` etc.).
+
+**Permissões na tela:** `features/auth/permissions.ts` diz o que cada perfil vê (`can.editCatalog(role)`). Esconde botões e links; quem barra de verdade é o backend.
+
+**Seletores nativos:** `NativeSelect` usa o `<select>` do navegador, acessível e compatível com o react-hook-form sem adaptação.
 
 ## Formulários
 

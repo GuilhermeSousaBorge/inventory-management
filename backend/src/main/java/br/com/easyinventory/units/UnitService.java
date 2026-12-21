@@ -1,0 +1,151 @@
+package br.com.easyinventory.units;
+
+import java.util.Collection;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import br.com.easyinventory.shared.api.PageResponse;
+import br.com.easyinventory.shared.api.SearchPattern;
+import br.com.easyinventory.shared.error.ConflictException;
+import br.com.easyinventory.shared.error.InvalidDataException;
+import br.com.easyinventory.shared.error.NotFoundException;
+import br.com.easyinventory.shared.security.CurrentUser;
+
+/**
+ * Regras de unidades e do escopo por unidade.
+ *
+ * Quem cria e edita é só o admin (o controller garante com @PreAuthorize). A leitura é
+ * de todos, mas gerente e atendente só enxergam as próprias unidades: o filtro mora
+ * aqui, e não no controller, para nenhuma rota nova esquecer dele.
+ *
+ * requireAccess() é a porta que os módulos da F2 em diante usam antes de mexer em
+ * estoque, compra ou pedido de uma unidade.
+ */
+@Service
+public class UnitService {
+
+    private final UnitRepository unitRepository;
+
+    public UnitService(UnitRepository unitRepository) {
+        this.unitRepository = unitRepository;
+    }
+
+    /**
+     * Admin vê todas; os demais só as suas e só as ativas (unidade desativada não opera).
+     * O parâmetro active do admin filtra; para os outros ele é ignorado.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<UnitResponse> list(CurrentUser user, String search, Boolean active, Pageable pageable) {
+        String pattern = SearchPattern.contains(search);
+        if (user.isAdmin()) {
+            return PageResponse.from(unitRepository.search(pattern, active, pageable), UnitResponse::from);
+        }
+        Page<Unit> own = unitRepository.searchWithin(user.unitIds(), pattern, true, pageable);
+        return PageResponse.from(own, UnitResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public UnitResponse get(CurrentUser user, UUID id) {
+        return UnitResponse.from(findAccessible(user, id));
+    }
+
+    @Transactional
+    public UnitResponse create(UnitRequest request) {
+        if (unitRepository.existsByNameIgnoreCase(request.name().trim())) {
+            throw nameTaken();
+        }
+        return UnitResponse.from(unitRepository.save(Unit.create(request.name(), request.address())));
+    }
+
+    /**
+     * Sem save(): a entidade veio do banco dentro desta transação, então o JPA percebe a
+     * mudança sozinho e grava no commit ("dirty checking").
+     */
+    @Transactional
+    public UnitResponse update(UUID id, UnitRequest request) {
+        Unit unit = findById(id);
+        if (unitRepository.existsByNameIgnoreCaseAndIdNot(request.name().trim(), id)) {
+            throw nameTaken();
+        }
+        unit.update(request.name(), request.address());
+        return UnitResponse.from(unit);
+    }
+
+    @Transactional
+    public UnitResponse deactivate(UUID id) {
+        Unit unit = findById(id);
+        unit.deactivate();
+        return UnitResponse.from(unit);
+    }
+
+    @Transactional
+    public UnitResponse activate(UUID id) {
+        Unit unit = findById(id);
+        unit.activate();
+        return UnitResponse.from(unit);
+    }
+
+    /**
+     * Garante que a unidade existe, está ativa e o usuário trabalha nela. Fora do alcance
+     * responde 404, e não 403: assim ninguém descobre ids de unidades alheias.
+     */
+    @Transactional(readOnly = true)
+    public void requireAccess(CurrentUser user, UUID unitId) {
+        Unit unit = findAccessible(user, unitId);
+        if (unit.isActive()) {
+            return;
+        }
+        throw new InvalidDataException("A unidade está desativada", "UNIT_INACTIVE");
+    }
+
+    /** Usado ao vincular usuários: toda unidade nova no vínculo precisa existir e estar ativa. */
+    @Transactional(readOnly = true)
+    public void requireActive(Set<UUID> unitIds) {
+        if (unitIds.isEmpty()) {
+            return;
+        }
+        long activeFound = unitRepository.findAllByIdIn(unitIds).stream().filter(Unit::isActive).count();
+        if (activeFound == unitIds.size()) {
+            return;
+        }
+        throw new InvalidDataException("Unidade inexistente ou desativada", "INVALID_UNIT");
+    }
+
+    /** Nomes de várias unidades numa consulta só (evita uma consulta por usuário numa lista). */
+    @Transactional(readOnly = true)
+    public Map<UUID, UnitSummary> summaries(Collection<UUID> unitIds) {
+        if (unitIds.isEmpty()) {
+            return Map.of();
+        }
+        return unitRepository.findAllByIdIn(unitIds).stream()
+                .map(UnitSummary::from)
+                .collect(Collectors.toMap(UnitSummary::id, Function.identity()));
+    }
+
+    private Unit findAccessible(CurrentUser user, UUID id) {
+        if (!user.canAccessUnit(id)) {
+            throw notFound();
+        }
+        return findById(id);
+    }
+
+    private Unit findById(UUID id) {
+        return unitRepository.findById(id).orElseThrow(UnitService::notFound);
+    }
+
+    private static NotFoundException notFound() {
+        return new NotFoundException("Unidade não encontrada", "UNIT_NOT_FOUND");
+    }
+
+    private static ConflictException nameTaken() {
+        return new ConflictException("Já existe uma unidade com este nome", "UNIT_NAME_TAKEN");
+    }
+}

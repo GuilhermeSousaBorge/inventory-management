@@ -2,7 +2,6 @@ package br.com.easyinventory.auth;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.List;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -13,13 +12,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -32,8 +29,9 @@ import jakarta.servlet.http.Cookie;
  *
  *   1. accessTokenFromCookie() acha o JWT no cookie "access_token"
  *   2. jwtDecoder() confere assinatura e validade (falhou = 401, o controller nem roda)
- *   3. roleToAuthority() transforma o claim role=ADMIN na permissão ROLE_ADMIN
- *   4. o controller recebe o Jwt já validado em @AuthenticationPrincipal
+ *   3. CurrentUserConverter busca o usuário no banco (inativo = 401) e transforma o
+ *      perfil dele na permissão ROLE_ADMIN, ROLE_MANAGER ou ROLE_ATTENDANT (ADR 009)
+ *   4. o controller recebe o CurrentUser em @AuthenticationPrincipal
  *
  * CSRF no padrão "double submit cookie": o cookie XSRF-TOKEN é legível pelo JS e
  * volta no header X-XSRF-TOKEN em toda requisição que altera dados.
@@ -59,7 +57,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, CurrentUserConverter currentUserConverter)
+            throws Exception {
         http
                 .csrf(csrf -> csrf.spa())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -68,7 +67,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .bearerTokenResolver(accessTokenFromCookie())
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(roleToAuthority())));
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(currentUserConverter)));
         return http.build();
     }
 
@@ -96,13 +95,5 @@ public class SecurityConfig {
                     .findFirst()
                     .orElse(null);
         };
-    }
-
-    /** hasRole("ADMIN") procura a authority "ROLE_ADMIN". */
-    private JwtAuthenticationConverter roleToAuthority() {
-        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(jwt ->
-                List.of(new SimpleGrantedAuthority("ROLE_" + jwt.getClaimAsString("role"))));
-        return converter;
     }
 }
