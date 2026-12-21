@@ -9,7 +9,7 @@ Como o sistema sabe quem é cada pessoa, em quais lojas ela trabalha e o que pod
 | `Unit`, `UnitService`, `UnitController` | units | Cadastro de unidades e o filtro "só as suas" |
 | `User` | users | Entidade com perfil, situação e o conjunto de unidades (`unitIds`) |
 | `UserService`, `UserController` | users | Gestão de usuários (admin) e as consultas que o auth usa |
-| `MeController` | users | `GET /api/me` e `PUT /api/me/password` |
+| `MeController` | users | `GET /api/me`, `PUT /api/me/password` e `PUT /api/me/notifications` (resumo por e-mail, [previsao-e-avisos.md](previsao-e-avisos.md#ligar-e-desligar)) |
 | `CurrentUser` | shared/security | Quem está chamando: id, perfil e unidades |
 | `CurrentUserConverter` | auth | Monta o `CurrentUser` a partir do banco em toda requisição |
 | `UserAccessRevokedEvent` + `SessionRevocationListener` | users → auth | Derruba as sessões quando o acesso muda |

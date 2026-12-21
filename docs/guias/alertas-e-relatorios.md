@@ -30,6 +30,8 @@ GET /api/alerts/stock/summary  { belowMinimum, needsAdjustment, total }
 
 Quem decide **quais unidades** é o módulo `alerts`; quem lê os saldos é o `StockService`. Assim continua valendo a regra "só o módulo `stock` lê `stock_balances`".
 
+O mesmo `AlertService` alimenta o resumo diário por e-mail ([previsao-e-avisos.md](previsao-e-avisos.md#resumo-diário-do-estoque)).
+
 No frontend, o painel fica no Início (`StockAlertsPanel`) e o menu mostra um contador vermelho ao lado de "Estoque". Os dois refazem a consulta a cada minuto e a cada troca de tela, em vez de cada ação do estoque lembrar de avisar o painel.
 
 ## Relatórios

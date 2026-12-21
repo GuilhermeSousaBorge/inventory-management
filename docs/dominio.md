@@ -7,7 +7,7 @@ O Easy Inventory controla o estoque de **uma pizzaria** que pode ter **várias u
 | Perfil | Quem é | Pode |
 | --- | --- | --- |
 | `ADMIN` | Dono | Tudo, em todas as unidades: usuários e unidades, além de tudo que o gerente faz |
-| `MANAGER` | Gerente | Cadastros do catálogo único (ingredientes, cardápio, fornecedores, categorias). Nas unidades dele: compras, ajustes, perdas, estoque mínimo e relatórios. Além de tudo que o atendente faz |
+| `MANAGER` | Gerente | Cadastros do catálogo único (ingredientes, cardápio, fornecedores, categorias). Nas unidades dele: compras, previsão de compras, ajustes, perdas, estoque mínimo e relatórios. Além de tudo que o atendente faz |
 | `ATTENDANT` | Atendente | Nas unidades dele: registrar, preparar, concluir e cancelar pedidos, consultar o estoque e o cardápio |
 
 Gerente e atendente só enxergam o estoque, as compras e os pedidos das unidades a que estão vinculados. O backend garante isso em toda requisição.
@@ -36,6 +36,8 @@ O catálogo (ingredientes, cardápio, fornecedores, categorias) é **um só para
 | Estorno | Volta dos ingredientes de um pedido cancelado em preparo | `stock_movements` (`ORDER_REVERSAL`) |
 | Alerta de estoque | Ingrediente abaixo do mínimo ou com saldo negativo numa unidade; calculado na hora, sem tabela | consulta em `stock_balances` (F4) |
 | Custo médio | Tudo o que se pagou por um ingrediente dividido por tudo o que se comprou, nas compras recebidas | calculado de `purchase_items` (F4) |
+| Previsão de compras | Quanto comprar de cada ingrediente para cobrir os próximos dias, pela média de uso; calculada na hora | consulta em `stock_movements`, `stock_balances` e `purchases` (F5) |
+| Resumo do estoque | E-mail diário com os itens em alerta das unidades da pessoa | `stock_summary_deliveries` (F5) |
 | Auditoria | Registro de quem criou, editou, desativou ou entrou no sistema, e o que mudou | `audit_log` (F4) |
 
 Os nomes de tabela das fases futuras são uma proposta e podem mudar quando a fase for planejada.
@@ -113,7 +115,7 @@ Decididas pelo Guilherme em 2026-12-21 (ADR 014).
 - **Alerta de estoque:** calculado na hora a partir dos saldos, sem tabela de alertas. Aparece num painel no Início e num contador ao lado de "Estoque". Todos os perfis veem, nas suas unidades ativas.
   - "Precisa de ajuste": saldo negativo. Entra mesmo com o ingrediente desativado e vem primeiro.
   - "Abaixo do mínimo": saldo menor que o mínimo da unidade, só para ingrediente ativo. Saldo igual ao mínimo ainda não alerta.
-  - Aviso por e-mail ou WhatsApp fica para a F5.
+  - O aviso por e-mail é o resumo diário da F5.
 - **Relatórios:** só admin e gerente (o gerente vê as unidades dele). Uma unidade ou todas as que a pessoa enxerga.
   - Consumo: o que os pedidos gastaram de cada ingrediente (baixas menos estornos).
   - Perdas: desperdício e descarte por validade de cada ingrediente, separados. O descarte de um pedido cancelado em preparo conta como desperdício.
@@ -125,6 +127,23 @@ Decididas pelo Guilherme em 2026-12-21 (ADR 014).
   - O que entra: criar, editar, desativar e reativar unidades, usuários, categorias, fornecedores, ingredientes e produtos (com preços e fichas); redefinir e trocar senha (sem a senha); criar, editar, receber e cancelar compras; mudar o estoque mínimo; login certo e recusado (só o e-mail digitado).
   - Movimentos de estoque e etapas do pedido não entram: já guardam quem e quando nas próprias tabelas.
   - Só o admin consulta. Nada é editado nem apagado.
+
+### Previsão de compras e avisos (F5)
+
+Decididas pelo Guilherme em 2026-12-21 (ADR 015).
+
+- **Previsão:** só admin e gerente, uma unidade por vez, só ingredientes ativos.
+  - Uso por dia: média dos últimos 28 dias completos (até ontem). Conta as baixas dos pedidos menos os estornos, mais o desperdício. O descarte por validade não conta.
+  - Ingrediente usado há menos de 28 dias divide pelos dias que tem. Com menos de 7, aparece como "Histórico insuficiente", sem sugestão.
+  - Sugestão: `média × dias a cobrir + mínimo − saldo − compras pendentes`, nunca negativa, arredondada para cima até 1 g, 1 ml ou 1 un.
+  - Dias a cobrir: de 1 a 60, padrão 7, já contando o prazo de entrega. Não há prazo cadastrado por fornecedor.
+  - Saldo negativo conta como zero e aparece como "Precisa de ajuste".
+- **Da sugestão à compra:** os itens aparecem agrupados pelo fornecedor padrão, e um botão abre a compra preenchida, com o valor estimado pelo custo médio. Nenhuma compra é criada sozinha.
+- **Resumo do estoque por e-mail:** um por dia e por pessoa, a partir das 8h (fuso de São Paulo), só quando há item negativo ou abaixo do mínimo.
+  - Vai para admins e gerentes ativos; o gerente recebe só as unidades dele. O atendente não recebe.
+  - Cada pessoa desliga em "Minha conta". Começa ligado. Essa preferência não entra na auditoria.
+  - Se o envio falhar, o sistema tenta de novo até 11h45. Quem não tinha alerta na hora do resumo não recebe outro no mesmo dia.
+- WhatsApp fica para depois.
 
 ## Tipos de movimentação
 
@@ -147,4 +166,4 @@ O código fica no banco e na API; o rótulo aparece na tela.
 
 ## Em aberto
 
-Nenhuma decisão pendente para a F4. As da F5 (previsão de compras e notificação externa) serão levantadas quando ela for planejada.
+Nenhuma decisão pendente: a F5 é a última fase planejada.

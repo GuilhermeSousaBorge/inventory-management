@@ -115,7 +115,7 @@ Estoque, movimentações e compras não são cadastros (não têm desativar), en
 
 **`FormDialog`** ganhou `submitLabel` e `closeLabel`: no cancelamento, os botões são "Cancelar pedido" e "Voltar", para não haver dois botões "Cancelar" com sentidos opostos.
 
-## Telas de alertas, relatórios e auditoria
+## Telas de alertas, previsão, relatórios e auditoria
 
 | Peça | Onde | Faz |
 | --- | --- | --- |
@@ -123,6 +123,8 @@ Estoque, movimentações e compras não são cadastros (não têm desativar), en
 | contador no menu | `components/app-nav.tsx` | Número de alertas ao lado de "Estoque" (`useStockAlertSummary`) |
 | `ReportsPage` + `report-tables.tsx` | `features/reports/components/` | Abas de consumo, perdas e vendas; só a aba aberta é buscada |
 | `AuditPage` + `format.ts` | `features/audit/` | Lista da auditoria e a conversão de cada valor em texto |
+| `ForecastPage` | `features/forecast/` | Previsão agrupada por fornecedor; `groupBySupplier` e `toPurchaseDraft` ficam em `api.ts`, sem React, fáceis de testar |
+| `NotificationSettings` | `features/account/components/` | Liga e desliga o resumo por e-mail; salva ao clicar |
 | `PeriodFields` | `components/resource/period-fields.tsx` | Dois campos de data (de / até), usados nos relatórios, na auditoria e nas movimentações |
 | `period.ts` | `lib/period.ts` | "Hoje" no fuso de São Paulo, últimos 30 dias, meia-noite com `-03:00` |
 

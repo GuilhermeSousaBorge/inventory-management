@@ -121,6 +121,7 @@ POST /api/purchases/{id}/cancel  → CANCELED (nada entra)
 - **Receber duas vezes:** dois cliques em "Receber" ao mesmo tempo poderiam ler `PENDING` os dois e dar entrada em dobro. O `PurchaseService` trava a compra (`findForUpdate`) antes de mudar; o segundo clique espera e então vê `RECEIVED`.
 - **Mesma transação:** `PurchaseService.receive` muda o status e chama `StockService.receivePurchase`, marcado com `Propagation.MANDATORY`: o Spring recusa chamá-lo fora de uma transação aberta. Se a entrada de um item falhar, a compra continua pendente.
 - **Editar itens:** os itens são atualizados no lugar, e não apagados e recriados. O Hibernate executa os `INSERT` antes dos `DELETE` no flush; apagar e recriar o mesmo ingrediente bateria no índice único `(purchase_id, ingredient_id)`.
+- **Compra vinda da previsão:** a tela de Previsão abre o mesmo formulário já preenchido ([previsao-e-avisos.md](previsao-e-avisos.md#na-tela)). Para o backend é uma compra comum.
 - **Preço:** cada item tem o **total do item em centavos** (`Money`), o número que está na nota. Preço por kg, se um relatório precisar, é total ÷ quantidade.
 
 ## Dinheiro: `Money`

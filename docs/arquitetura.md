@@ -8,7 +8,7 @@ Monolito em camadas, num repositório com dois projetos: `backend/` (Spring Boot
 backend/            API Spring Boot
 frontend/           App Next.js
 docs/               esta documentação
-docker-compose.yml  Postgres de desenvolvimento
+docker-compose.yml  Postgres e Mailpit (e-mail falso) de desenvolvimento
 .env.example        todas as variáveis de ambiente
 AGENTS.md           regras para assistentes de IA
 ```
@@ -38,10 +38,11 @@ Pacotes (`br.com.easyinventory.<modulo>`), cada um com seus controllers, service
 | `stock`, `purchases` | F2 | Saldos, movimentações, compras |
 | `menu`, `orders` | F3 | Produtos, variações, ficha técnica, pedidos |
 | `alerts`, `reports`, `audit` | F4 | Alerta de estoque (calculado na hora), relatórios de consumo, perdas e vendas, auditoria por evento |
+| `forecast`, `notifications` | F5 | Previsão de compras (calculada na hora); resumo diário do estoque por e-mail, com agendamento |
 
 Um módulo só chama outro pelo Service público dele, nunca pelo Repository. Quando a chamada criaria um ciclo (users avisar o auth, que já depende de users), o módulo publica um evento do Spring e o outro reage.
 
-Dependências atuais: `auth → users → units`; `stock → catalog, units, users`; `purchases → stock, catalog, units, users`; `menu → catalog`; `orders → menu, stock, units, users`; `alerts → stock, units`; `reports → stock, purchases, orders, catalog, units`; `audit → users, units`; todos dependem de `shared`. Ninguém depende de `audit`: os services publicam um `AuditEvent` (pacote `shared.audit`) e o `audit` grava na mesma transação (ADR 014). `catalog` só depende de `shared`. O `stock` não conhece pedidos: recebe do `orders` só o id do pedido e as quantidades (`OrderEntry`).
+Dependências atuais: `auth → users → units`; `stock → catalog, units, users`; `purchases → stock, catalog, units, users`; `menu → catalog`; `orders → menu, stock, units, users`; `alerts → stock, units`; `reports → stock, purchases, orders, catalog, units`; `audit → users, units`; `forecast → stock, purchases, catalog, units`; `notifications → alerts, users`; todos dependem de `shared`. Ninguém depende de `audit`: os services publicam um `AuditEvent` (pacote `shared.audit`) e o `audit` grava na mesma transação (ADR 014). `catalog` só depende de `shared`. O `stock` não conhece pedidos: recebe do `orders` só o id do pedido e as quantidades (`OrderEntry`).
 
 Para não depender das entidades de outro módulo, `stock`, `purchases`, `menu` e `orders` guardam só os ids (de unidade, ingrediente, fornecedor e usuário) e pedem os nomes em lote aos services (`IngredientService.summaries`, `UnitService.summaries`...). A única exceção é a consulta da tela de estoque, que faz um `LEFT JOIN` de leitura com `ingredients` e `categories` porque busca, filtro e paginação precisam acontecer juntos no banco.
 
@@ -68,6 +69,7 @@ Para não depender das entidades de outro módulo, `stock`, `purchases`, `menu` 
 - Filtros por período em dias (`from`, `to` como `2026-12-01`, os dois incluídos) usam o fuso da pizzaria (`app.time-zone`); no máximo 366 dias, padrão os últimos 30.
 - Datas ISO 8601 com fuso; dinheiro em centavos (`priceCents`); enums como texto.
 - Estoque é sempre de uma unidade, então as rotas ficam embaixo dela: `/api/units/{unitId}/stock` e `/api/units/{unitId}/movements`. Compras e pedidos ficam em `/api/purchases` e `/api/orders`, com a unidade como filtro, porque o admin lista os de todas as lojas. O cardápio fica em `/api/products` (é um só para todas as unidades).
+- A previsão de compras também é de uma unidade: `/api/units/{unitId}/purchase-forecast?days=7`. Não é paginada, pelo mesmo motivo dos relatórios (no máximo uma linha por ingrediente, e a tela agrupa a lista inteira por fornecedor).
 - A documentação interativa fica em `http://localhost:8080/swagger-ui` (só em dev).
 
 ## Autenticação
@@ -89,6 +91,7 @@ Toda a sessão vive em cookies HttpOnly (ADR 004). O JavaScript nunca vê token.
 | `POST /api/auth/logout` | Revoga o refresh e apaga os cookies |
 | `GET /api/me` | Usuário logado |
 | `PUT /api/me/password` | Troca da própria senha |
+| `PUT /api/me/notifications` | Liga ou desliga o resumo do estoque por e-mail |
 
 A cada requisição o backend valida o JWT e busca o usuário no banco: perfil e unidades vêm de lá, e usuário inativo recebe 401 na hora (ADR 009).
 
