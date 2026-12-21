@@ -84,7 +84,9 @@ class MovementControllerTest {
                 .andExpect(jsonPath("$.balanceAfter").value(8));
         loss("SPOILAGE", "8001", "G", manager)
                 .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.code").value("INSUFFICIENT_STOCK"));
+                .andExpect(jsonPath("$.code").value("INSUFFICIENT_STOCK"))
+                // a mensagem vem na medida do ingrediente, e não em gramas
+                .andExpect(jsonPath("$.detail").value("Saldo insuficiente: há 8 kg e a saída pede 8,001 kg"));
         loss("SPOILAGE", "8", "KG", manager)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.balanceAfter").value(0));
@@ -130,6 +132,18 @@ class MovementControllerTest {
                 .andExpect(jsonPath("$.content[0].counterpartUnit.id").value(unit.toString()));
         mockMvc.perform(get("/api/units/" + destination + "/stock?size=100").cookie(admin))
                 .andExpect(jsonPath("$.content[?(@.ingredient.id == '" + cheese + "')].quantity").value(4.0));
+    }
+
+    @Test
+    void gerenteVeTodosOsDestinosAtivosMasAtendenteNao() throws Exception {
+        UUID other = testData.unit("Bairro").getId();
+        Cookie attendant = testData.sessionOf(testData.user("caixa@pizzaria.com", Role.ATTENDANT, unit));
+
+        mockMvc.perform(get("/api/units/transfer-destinations").cookie(manager))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[?(@.id == '" + other + "')].name").exists());
+        mockMvc.perform(get("/api/units/transfer-destinations").cookie(attendant))
+                .andExpect(status().isForbidden());
     }
 
     @Test

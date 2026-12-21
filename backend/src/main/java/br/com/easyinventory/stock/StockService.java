@@ -120,7 +120,7 @@ public class StockService {
         unitService.requireAccess(user, unitId);
         IngredientSummary ingredient = ingredientService.require(request.ingredientId());
         BigDecimal amount = positiveInBase(ingredient, request.quantity());
-        BalanceChange change = applyChange(lockOrCreate(unitId, ingredient.id()), amount.negate(), user.id());
+        BalanceChange change = withdraw(lockOrCreate(unitId, ingredient.id()), amount, user.id(), ingredient);
         StockMovement movement = movementRepository.save(StockMovement.loss(change, request.type(), request.reason()));
         return single(movement, ingredient);
     }
@@ -160,7 +160,7 @@ public class StockService {
         BigDecimal amount = positiveInBase(ingredient, request.quantity());
 
         Map<UUID, StockBalance> balances = lockInOrder(Set.of(sourceUnitId, destination.id()), ingredient.id());
-        BalanceChange out = applyChange(balances.get(sourceUnitId), amount.negate(), user.id());
+        BalanceChange out = withdraw(balances.get(sourceUnitId), amount, user.id(), ingredient);
         BalanceChange in = applyChange(balances.get(destination.id()), amount, user.id());
 
         UUID transferId = UUID.randomUUID();
@@ -206,6 +206,24 @@ public class StockService {
     private static BalanceChange applyChange(StockBalance balance, BigDecimal delta, UUID userId) {
         BigDecimal after = balance.apply(delta);
         return new BalanceChange(balance.getUnitId(), balance.getIngredientId(), delta, after, userId);
+    }
+
+    /** Saída: se o saldo não cobre, explica na medida do ingrediente ("há 12 kg"). */
+    private static BalanceChange withdraw(StockBalance balance, BigDecimal amount, UUID userId,
+            IngredientSummary ingredient) {
+        try {
+            return applyChange(balance, amount.negate(), userId);
+        } catch (InsufficientStockException e) {
+            String symbol = ingredient.measureUnit().symbol();
+            throw new BusinessRuleException("Saldo insuficiente: há %s %s e a saída pede %s %s".formatted(
+                    plain(ingredient.fromBase(e.available())), symbol, plain(ingredient.fromBase(e.requested())),
+                    symbol), "INSUFFICIENT_STOCK");
+        }
+    }
+
+    private static String plain(BigDecimal value) {
+        // vírgula decimal, como a pessoa lê na tela
+        return value.stripTrailingZeros().toPlainString().replace('.', ',');
     }
 
     private static BigDecimal positiveInBase(IngredientSummary ingredient, QuantityRequest quantity) {

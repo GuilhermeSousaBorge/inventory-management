@@ -51,6 +51,18 @@ public class UnitController {
         return unitService.list(user, search, active, pageable);
     }
 
+    /**
+     * Destinos possíveis de uma transferência: todas as unidades ativas, com id e nome.
+     * O gerente pode enviar para uma loja em que não trabalha (decisão da F2), então
+     * precisa ver o nome dela aqui, mesmo sem poder abrir o cadastro (GET /{id} dá 404).
+     */
+    @GetMapping("/transfer-destinations")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public PageResponse<UnitSummary> transferDestinations(
+            @ParameterObject @PageableDefault(sort = "name", size = 100) Pageable pageable) {
+        return unitService.activeSummaries(pageable);
+    }
+
     @GetMapping("/{id}")
     public UnitResponse get(@Parameter(hidden = true) @AuthenticationPrincipal CurrentUser user,
             @PathVariable UUID id) {

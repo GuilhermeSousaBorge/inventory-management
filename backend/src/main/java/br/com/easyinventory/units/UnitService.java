@@ -52,6 +52,12 @@ public class UnitService {
         return PageResponse.from(own, UnitResponse::from);
     }
 
+    /** Todas as unidades ativas, só id e nome (destinos de transferência). */
+    @Transactional(readOnly = true)
+    public PageResponse<UnitSummary> activeSummaries(Pageable pageable) {
+        return PageResponse.from(unitRepository.search("%", true, pageable), UnitSummary::from);
+    }
+
     @Transactional(readOnly = true)
     public UnitResponse get(CurrentUser user, UUID id) {
         return UnitResponse.from(findAccessible(user, id));

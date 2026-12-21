@@ -7,7 +7,6 @@ import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import br.com.easyinventory.shared.error.BusinessRuleException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -67,9 +66,7 @@ public class StockBalance {
     BigDecimal apply(BigDecimal delta) {
         BigDecimal result = quantity.add(delta);
         if (result.signum() < 0) {
-            throw new BusinessRuleException("Saldo insuficiente: há %s e a saída pede %s".formatted(
-                    quantity.stripTrailingZeros().toPlainString(), delta.negate().stripTrailingZeros().toPlainString()),
-                    "INSUFFICIENT_STOCK");
+            throw new InsufficientStockException(quantity, delta.negate());
         }
         this.quantity = result;
         return result;

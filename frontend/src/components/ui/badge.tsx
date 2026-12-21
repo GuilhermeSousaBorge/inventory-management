@@ -1,4 +1,4 @@
-// Componente do shadcn/ui: etiqueta pequena (ex.: "Ativo", "Inativo").
+// Componente do shadcn/ui: etiqueta pequena (ex.: "Ativo", "Inativo", "Abaixo do mínimo").
 
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
@@ -13,6 +13,8 @@ const badgeVariants = cva(
         default: "border-transparent bg-primary text-primary-foreground",
         secondary: "border-transparent bg-secondary text-secondary-foreground",
         outline: "text-foreground",
+        // alerta: estoque abaixo do mínimo
+        destructive: "border-transparent bg-destructive text-white",
       },
     },
     defaultVariants: { variant: "default" },
