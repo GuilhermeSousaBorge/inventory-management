@@ -42,16 +42,20 @@ br.com.easyinventory
 ├── EasyInventoryApplication.java   ponto de entrada
 ├── shared/                         o que todos os módulos usam
 │   ├── api/       PageResponse, SearchPattern, configuração do OpenAPI
-│   ├── domain/    tipos de valor (Email, Cnpj, MeasureUnit, Quantity), Texts e conversores
+│   ├── domain/    tipos de valor (Email, Cnpj, MeasureUnit, Quantity, Money), Texts e conversores
 │   ├── error/     exceções de negócio e o tratador global de erros
 │   └── security/  Role e CurrentUser (quem está chamando)
 ├── auth/                           login, sessão, CSRF, segurança, CurrentUser a cada requisição
 ├── users/                          entidade User, vínculo com unidades, gestão, /api/me
 ├── units/                          unidades e o escopo por unidade
-└── catalog/                        categorias, fornecedores, ingredientes, medidas
+├── catalog/                        categorias, fornecedores, ingredientes, medidas
+├── stock/                          saldos, movimentações, baixa e estorno de pedidos (F2, F3)
+├── purchases/                      compras e recebimento (F2)
+├── menu/                           produtos, variações e fichas técnicas (F3)
+└── orders/                         pedidos e o ciclo deles (F3)
 ```
 
-Quem depende de quem: `auth → users → units`, e todos de `shared`. O `catalog` só depende de `shared`.
+Quem depende de quem: `auth → users → units`; `stock → catalog, units, users`; `purchases → stock, catalog, units, users`; `menu → catalog`; `orders → menu, stock, units, users`; e todos de `shared`. O `catalog` só depende de `shared`. Nenhuma seta volta: o `stock` não conhece compras nem pedidos, só recebe deles ids e quantidades (`PurchaseEntry`, `OrderEntry`).
 
 Cada módulo novo segue o mesmo formato: `XController`, `XService`, `X` (entidade), `XRepository`, `XRequest`/`XResponse` e as exceções do módulo. Um módulo só chama outro pelo Service público dele.
 

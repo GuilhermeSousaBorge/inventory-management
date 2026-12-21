@@ -42,9 +42,9 @@ Pacotes (`br.com.easyinventory.<modulo>`), cada um com seus controllers, service
 
 Um módulo só chama outro pelo Service público dele, nunca pelo Repository. Quando a chamada criaria um ciclo (users avisar o auth, que já depende de users), o módulo publica um evento do Spring e o outro reage.
 
-Dependências atuais: `auth → users → units`; `stock → catalog, units, users`; `purchases → stock, catalog, units, users`; todos dependem de `shared`. `catalog` só depende de `shared`.
+Dependências atuais: `auth → users → units`; `stock → catalog, units, users`; `purchases → stock, catalog, units, users`; `menu → catalog`; `orders → menu, stock, units, users`; todos dependem de `shared`. `catalog` só depende de `shared`. O `stock` não conhece pedidos: recebe do `orders` só o id do pedido e as quantidades (`OrderEntry`).
 
-Para não depender das entidades de outro módulo, `stock` e `purchases` guardam só os ids (de unidade, ingrediente, fornecedor e usuário) e pedem os nomes em lote aos services (`IngredientService.summaries`, `UnitService.summaries`...). A única exceção é a consulta da tela de estoque, que faz um `LEFT JOIN` de leitura com `ingredients` e `categories` porque busca, filtro e paginação precisam acontecer juntos no banco.
+Para não depender das entidades de outro módulo, `stock`, `purchases`, `menu` e `orders` guardam só os ids (de unidade, ingrediente, fornecedor e usuário) e pedem os nomes em lote aos services (`IngredientService.summaries`, `UnitService.summaries`...). A única exceção é a consulta da tela de estoque, que faz um `LEFT JOIN` de leitura com `ingredients` e `categories` porque busca, filtro e paginação precisam acontecer juntos no banco.
 
 ### Regras de código
 
@@ -67,7 +67,7 @@ Para não depender das entidades de outro módulo, `stock` e `purchases` guardam
 - Desativar e reativar: `POST /api/x/{id}/deactivate` e `/activate`. Não há `DELETE` (ADR 010).
 - Única lista sem paginação: `GET /api/measure-units`, que é fixa e tem 5 itens.
 - Datas ISO 8601 com fuso; dinheiro em centavos (`priceCents`); enums como texto.
-- Estoque é sempre de uma unidade, então as rotas ficam embaixo dela: `/api/units/{unitId}/stock` e `/api/units/{unitId}/movements`. Compras ficam em `/api/purchases`, com a unidade como filtro, porque o admin lista as de todas as lojas.
+- Estoque é sempre de uma unidade, então as rotas ficam embaixo dela: `/api/units/{unitId}/stock` e `/api/units/{unitId}/movements`. Compras e pedidos ficam em `/api/purchases` e `/api/orders`, com a unidade como filtro, porque o admin lista os de todas as lojas. O cardápio fica em `/api/products` (é um só para todas as unidades).
 - A documentação interativa fica em `http://localhost:8080/swagger-ui` (só em dev).
 
 ## Autenticação
