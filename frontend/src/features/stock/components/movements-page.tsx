@@ -2,10 +2,15 @@
 
 // Histórico de movimentações da unidade escolhida, do mais novo para o mais antigo.
 // Só leitura: movimento errado se corrige com um ajuste, nunca editando o histórico.
+//
+// O filtro de período (F4, RF06) é opcional: vazio mostra tudo. A API recebe instantes,
+// então o dia escolhido vira a meia-noite no fuso da pizzaria, e o fim vai até a
+// meia-noite do dia seguinte (o último dia entra inteiro).
 
 import { useState } from "react";
 import { PageHeader } from "@/components/resource/page-header";
 import { Pagination } from "@/components/resource/pagination";
+import { PeriodFields } from "@/components/resource/period-fields";
 import { NativeSelect } from "@/components/ui/native-select";
 import {
   Table,
@@ -19,6 +24,7 @@ import { useMeasureUnits } from "@/features/ingredients/hooks";
 import { UnitSelect } from "@/features/units/components/unit-select";
 import { useSelectedUnit } from "@/features/units/hooks";
 import { formatDateTime, formatQuantity, shortId } from "@/lib/format";
+import { dayStart, minusDays, type Period } from "@/lib/period";
 import { cn } from "@/lib/utils";
 import { type Movement, type MovementType, movementLabels } from "../api";
 import { useMovements } from "../hooks";
@@ -50,7 +56,13 @@ export function MovementsPage() {
   const measureUnits = useMeasureUnits();
   const [type, setType] = useState<MovementType | "">("");
   const [page, setPage] = useState(0);
-  const movements = useMovements(unit.unitId, { type, page });
+  const [period, setPeriod] = useState<Period>({ from: "", to: "" });
+  const movements = useMovements(unit.unitId, {
+    type,
+    page,
+    from: period.from ? dayStart(period.from) : undefined,
+    to: period.to ? dayStart(minusDays(period.to, -1)) : undefined,
+  });
 
   function symbolOf(code: Movement["measureUnit"]) {
     return (
@@ -91,6 +103,13 @@ export function MovementsPage() {
             </option>
           ))}
         </NativeSelect>
+        <PeriodFields
+          value={period}
+          onChange={(value) => {
+            setPeriod(value);
+            setPage(0);
+          }}
+        />
       </div>
       <Table>
         <TableHeader>
