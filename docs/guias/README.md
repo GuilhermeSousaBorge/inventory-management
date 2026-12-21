@@ -1,0 +1,16 @@
+# Guias
+
+Explicações de cada parte do Easy Inventory: o que faz, como funciona e por que foi feito assim. Servem para entender este projeto e como referência para projetos futuros.
+
+Ordem de leitura sugerida:
+
+| Guia | Assunto |
+| --- | --- |
+| [ambiente.md](ambiente.md) | Variáveis de ambiente, Docker Compose, perfis do Spring, CI |
+| [backend-estrutura.md](backend-estrutura.md) | Como uma requisição atravessa o backend, camadas, pacotes, banco e migrações |
+| [respostas-e-erros.md](respostas-e-erros.md) | Formato das respostas, erros com `ProblemDetail`, paginação, OpenAPI e tipos gerados |
+| [autenticacao.md](autenticacao.md) | Login, cookies, CSRF, refresh rotativo, logout, do backend ao navegador |
+| [frontend-estrutura.md](frontend-estrutura.md) | Pastas, cliente HTTP, TanStack Query, formulários, `proxy.ts` |
+| [testes.md](testes.md) | Testes de unidade e de integração, Testcontainers, armadilhas encontradas |
+
+Cada guia é atualizado no mesmo PR que muda a parte que ele descreve.

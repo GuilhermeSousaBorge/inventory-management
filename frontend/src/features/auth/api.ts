@@ -1,3 +1,5 @@
+// Chamadas de autenticação. Os tipos vêm do OpenAPI (Schema<...>), nunca escritos à mão.
+
 import { api } from "@/lib/api/client";
 import type { Schema } from "@/lib/api/types";
 import type { LoginInput } from "./schemas";

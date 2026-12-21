@@ -10,6 +10,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import br.com.easyinventory.shared.error.InvalidDataException;
 
+/**
+ * Validação e normalização do tipo Email.
+ */
 class EmailTest {
 
     @Test

@@ -6,11 +6,13 @@ O Easy Inventory controla o estoque de **uma pizzaria** que pode ter **várias u
 
 | Perfil | Quem é | Pode |
 | --- | --- | --- |
-| `ADMIN` | Dono | Tudo, em todas as unidades: usuários, unidades, cadastros (ingredientes, cardápio, fornecedores, categorias), além de tudo que o gerente faz |
-| `MANAGER` | Gerente | Nas unidades dele: compras, ajustes, perdas, estoque mínimo e relatórios, além de tudo que o atendente faz |
+| `ADMIN` | Dono | Tudo, em todas as unidades: usuários e unidades, além de tudo que o gerente faz |
+| `MANAGER` | Gerente | Cadastros do catálogo único (ingredientes, cardápio, fornecedores, categorias). Nas unidades dele: compras, ajustes, perdas, estoque mínimo e relatórios. Além de tudo que o atendente faz |
 | `ATTENDANT` | Atendente | Nas unidades dele: registrar pedidos e consultar o estoque |
 
-Gerente e atendente só enxergam as unidades a que estão vinculados. O backend garante isso em toda requisição.
+Gerente e atendente só enxergam o estoque, as compras e os pedidos das unidades a que estão vinculados. O backend garante isso em toda requisição.
+
+O catálogo (ingredientes, cardápio, fornecedores, categorias) é **um só para todas as unidades**: o que o gerente cadastra vale para a pizzaria inteira. O que muda por unidade é o saldo e o estoque mínimo. Assim não há ingrediente duplicado, a transferência entre unidades funciona para qualquer item e os relatórios somam todas as lojas.
 
 ## Glossário
 
@@ -43,11 +45,26 @@ As regras abaixo já estão decididas. Cada fase acrescenta as suas aqui, no mes
 - Preço e ficha técnica ficam na variação do produto, não no produto.
 - Valores em dinheiro são guardados em centavos.
 
+## Tipos de movimentação
+
+O código fica no banco e na API; o rótulo aparece na tela.
+
+| Código | Rótulo | Efeito | Quando usar |
+| --- | --- | --- | --- |
+| `PURCHASE` | Entrada por compra | entra | Recebimento de uma compra |
+| `ORDER_CONSUMPTION` | Consumo em pedido | sai | Baixa automática pela ficha técnica |
+| `WASTE` | Desperdício | sai | Perda no preparo: pizza refeita, massa queimada, ingrediente derrubado |
+| `SPOILAGE` | Descarte por validade | sai | Item jogado fora por estar vencido ou estragado |
+| `ADJUSTMENT` | Ajuste de inventário | entra ou sai | Contagem física diferente do sistema; motivo obrigatório |
+| `TRANSFER_OUT` | Transferência enviada | sai | Envio para outra unidade |
+| `TRANSFER_IN` | Transferência recebida | entra | Recebimento de outra unidade |
+
+- Uma transferência grava dois movimentos ligados, um em cada unidade, na mesma transação.
+- Desperdício e descarte por validade ficam separados para os relatórios mostrarem cada um.
+- Não há lotes com validade por ora: o sistema não avisa vencimento por lote.
+
 ## Em aberto
 
 Decisões que ainda precisam do Guilherme antes da fase indicada:
 
-- **Antes da F2: tipos de movimentação.** Proposta: entrada (compra), consumo (pedido), perda, ajuste e transferência entre unidades. Sem um tipo "perda" explícito, o relatório de desperdício depende de interpretar o motivo do ajuste, como no legado. Transferência é consequência direta da ADR 001.
-- **Antes da F2: lotes com validade.** Decidido por ora que **não** haverá lotes. Consequência: o sistema não avisa vencimento por lote nem sugere usar primeiro o que vence antes.
-- **Antes da F3: quando o estoque baixa.** No legado, a baixa acontece quando o pedido entra em preparo. Falta decidir se fica assim e o que acontece com o estoque quando um pedido em preparo é cancelado.
-- **Antes da F1: quem cuida dos cadastros.** Acima ficou só o admin; pode fazer sentido o gerente cadastrar ingredientes e fornecedores.
+- **Antes da F3: estorno do cancelamento.** Decidido: o estoque baixa quando o pedido entra em preparo, e volta se o pedido for cancelado depois disso. Falta escolher como a volta é registrada (por exemplo, um movimento inverso `ORDER_REVERSAL` ou uma marcação na baixa original). As opções serão discutidas antes da F3.

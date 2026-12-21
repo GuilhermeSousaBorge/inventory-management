@@ -7,6 +7,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.easyinventory.shared.error.NotFoundException;
 
+/**
+ * Consultas de usuário. Na F1 ganha a gestão de usuários (criar, editar, desativar).
+ */
 @Service
 public class UserService {
 

@@ -1,5 +1,7 @@
 "use client";
 
+// Hooks do TanStack Query para a sessão. useQuery para ler (cache), useMutation para alterar.
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { authApi } from "./api";

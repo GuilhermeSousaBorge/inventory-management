@@ -1,3 +1,5 @@
+// Página inicial da área logada. Ganha o painel de estoque nas próximas fases.
+
 export default function HomePage() {
   return (
     <section className="space-y-2">

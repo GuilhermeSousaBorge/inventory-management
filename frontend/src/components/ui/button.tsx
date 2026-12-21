@@ -1,3 +1,5 @@
+// Componente do shadcn/ui (copiado para o projeto e editável). Variantes por cva.
+
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import type * as React from "react";

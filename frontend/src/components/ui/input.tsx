@@ -1,3 +1,5 @@
+// Componente do shadcn/ui: input com o estilo do projeto.
+
 import type * as React from "react";
 
 import { cn } from "@/lib/utils";

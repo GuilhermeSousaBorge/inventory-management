@@ -7,7 +7,10 @@ Regras para assistentes de IA (Claude, Copilot etc.) neste repositório. Leia `d
 - **O Guilherme decide.** Escopo, regras de negócio, modelo de dados e escolhas de arquitetura são dele.
 - **O assistente revisa e implementa.** Antes de implementar uma decisão, aponte riscos e alternativas com clareza; depois implemente o que foi decidido, com testes e documentação.
 - Se algo não está decidido (veja "Em aberto" em `docs/dominio.md`), pergunte em vez de escolher.
-- O Guilherme é dev frontend estudando backend: explique o porquê das escolhas de backend nos PRs e nos comentários de código onde não for óbvio.
+- O Guilherme é dev frontend estudando backend, e este repositório serve de referência para projetos futuros. Por isso:
+  - Toda classe, componente e arquivo de configuração começa com um comentário dizendo **o que faz e por que existe**.
+  - Trechos não óbvios (segurança, transação, lock, cache, regra de negócio) têm comentário explicando o porquê.
+  - Cada parte do sistema tem um guia em `docs/guias/`, atualizado no mesmo PR que muda o código.
 
 ## Convenções
 

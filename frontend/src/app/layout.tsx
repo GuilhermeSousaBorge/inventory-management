@@ -1,3 +1,5 @@
+// Layout raiz: HTML, providers e o container de toasts. Vale para todas as rotas.
+
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";

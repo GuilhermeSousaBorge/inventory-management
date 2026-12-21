@@ -1,5 +1,7 @@
 "use client";
 
+// Formulário de login: valida com zod antes de chamar a API e mostra a mensagem do backend em caso de erro.
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
