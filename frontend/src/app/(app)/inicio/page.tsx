@@ -1,13 +1,12 @@
-// Página inicial da área logada. Ganha o painel de estoque nas próximas fases.
+// Página inicial da área logada. Ganha o painel de estoque na Fase 2.
+
+import { PageHeader } from "@/components/resource/page-header";
 
 export default function HomePage() {
   return (
-    <section className="space-y-2">
-      <h1 className="text-2xl font-semibold">Início</h1>
-      <p className="text-muted-foreground">
-        As telas de estoque chegam a partir da Fase 1. Veja o plano em
-        docs/fases.md.
-      </p>
-    </section>
+    <PageHeader
+      title="Início"
+      description="Cadastre unidades, categorias, fornecedores e ingredientes pelo menu. Saldos e movimentações de estoque chegam na Fase 2."
+    />
   );
 }

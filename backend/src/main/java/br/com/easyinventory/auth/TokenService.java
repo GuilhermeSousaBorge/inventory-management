@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -34,15 +35,18 @@ public class TokenService {
         this.accessTtl = accessTtl;
     }
 
-    /** JWT curto com o id (subject) e o perfil (claim "role"). */
-    public String createAccessToken(User user) {
+    /**
+     * JWT curto só com o id do usuário (subject). O perfil não vai no token: ele é lido
+     * do banco em toda requisição (ADR 009), então um token antigo nunca carrega um
+     * perfil que já mudou.
+     */
+    public String createAccessToken(UUID userId) {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("easy-inventory")
                 .issuedAt(now)
                 .expiresAt(now.plus(accessTtl))
-                .subject(user.getId().toString())
-                .claim("role", user.getRole().name())
+                .subject(userId.toString())
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

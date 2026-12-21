@@ -1,0 +1,12 @@
+// O que cada perfil pode fazer na tela (docs/dominio.md, "Perfis").
+//
+// Isto só esconde botões e links: é conveniência. Quem garante o acesso é o backend
+// (@PreAuthorize), que responde 403 se alguém chamar a API direto.
+
+import type { Role } from "./api";
+
+export const can = {
+  manageUnits: (role: Role) => role === "ADMIN",
+  manageUsers: (role: Role) => role === "ADMIN",
+  editCatalog: (role: Role) => role === "ADMIN" || role === "MANAGER",
+};

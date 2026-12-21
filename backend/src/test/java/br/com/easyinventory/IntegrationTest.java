@@ -10,12 +10,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
-/** Atalho para teste de integração: app inteira + MockMvc + Postgres do Testcontainers. */
+/** Atalho para teste de integração: app inteira + MockMvc + Postgres do Testcontainers + TestData. */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestData.class})
 @ActiveProfiles("test")
 public @interface IntegrationTest {
 }

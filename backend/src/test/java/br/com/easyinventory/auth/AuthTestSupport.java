@@ -4,21 +4,16 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import org.springframework.http.MediaType;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import br.com.easyinventory.shared.domain.Email;
+import br.com.easyinventory.TestData;
 
-/** Dados e requisições usados pelos testes de autenticação. */
+/** Requisições de login usadas pelos testes de autenticação. Os dados vêm do TestData. */
 final class AuthTestSupport {
 
-    static final String PASSWORD = "senha-forte-123";
+    static final String PASSWORD = TestData.PASSWORD;
 
     private AuthTestSupport() {
-    }
-
-    static User activeUser(UserRepository users, PasswordEncoder encoder, String email, Role role) {
-        return users.save(User.create("Ana Souza", new Email(email), role, encoder.encode(PASSWORD)));
     }
 
     /** Login sem CSRF, para testar o fluxo de CSRF de verdade. */

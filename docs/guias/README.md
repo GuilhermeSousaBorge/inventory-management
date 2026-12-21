@@ -10,7 +10,9 @@ Ordem de leitura sugerida:
 | [backend-estrutura.md](backend-estrutura.md) | Como uma requisição atravessa o backend, camadas, pacotes, banco e migrações |
 | [respostas-e-erros.md](respostas-e-erros.md) | Formato das respostas, erros com `ProblemDetail`, paginação, OpenAPI e tipos gerados |
 | [autenticacao.md](autenticacao.md) | Login, cookies, CSRF, refresh rotativo, logout, do backend ao navegador |
-| [frontend-estrutura.md](frontend-estrutura.md) | Pastas, cliente HTTP, TanStack Query, formulários, `proxy.ts` |
+| [usuarios-e-unidades.md](usuarios-e-unidades.md) | Perfis, vínculo com unidades, escopo por unidade, gestão de usuários e senhas |
+| [cadastros.md](cadastros.md) | Catálogo (categorias, fornecedores, ingredientes), desativar em vez de apagar, medidas e `Quantity`, CNPJ |
+| [frontend-estrutura.md](frontend-estrutura.md) | Pastas, cliente HTTP, TanStack Query, formulários, telas de cadastro, `proxy.ts` |
 | [testes.md](testes.md) | Testes de unidade e de integração, Testcontainers, armadilhas encontradas |
 
 Cada guia é atualizado no mesmo PR que muda a parte que ele descreve.

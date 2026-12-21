@@ -19,8 +19,9 @@ O catálogo (ingredientes, cardápio, fornecedores, categorias) é **um só para
 | Termo | Significado | Tabela (fase) |
 | --- | --- | --- |
 | Unidade | Uma loja física da pizzaria | `units` (F1) |
+| Vínculo | Unidades em que um gerente ou atendente trabalha | `user_units` (F1) |
 | Ingrediente | Insumo controlado no estoque (farinha, mussarela, caixa de pizza), com unidade de medida | `ingredients` (F1) |
-| Unidade de medida | kg, g, L, ml, un. Conversão só entre medidas da mesma grandeza | tipo `Quantity` (F1) |
+| Medida | kg, g, L, ml, un. Conversão só entre medidas da mesma grandeza (ADR 011) | enum `MeasureUnit` e tipo `Quantity` (F1) |
 | Categoria | Agrupamento de ingredientes (laticínios, embalagens) | `categories` (F1) |
 | Fornecedor | Quem vende ingredientes | `suppliers` (F1) |
 | Saldo | Quantidade atual de um ingrediente numa unidade | `stock_balances` (F2) |
@@ -40,10 +41,31 @@ As regras abaixo já estão decididas. Cada fase acrescenta as suas aqui, no mes
 
 - Não existe cadastro público: o admin cria os usuários.
 - Usuário inativo não entra e não renova a sessão.
+- Desativar alguém, mudar o perfil ou redefinir a senha corta o acesso na hora, inclusive de quem já estava logado (ADR 009).
 - O saldo nunca é editado direto: ele só muda por uma movimentação, e toda movimentação registra quem fez e quando.
 - O estoque mínimo é por ingrediente e por unidade.
 - Preço e ficha técnica ficam na variação do produto, não no produto.
 - Valores em dinheiro são guardados em centavos.
+
+### Unidades e usuários (F1)
+
+- Só o admin cria, edita, desativa e reativa unidades e usuários.
+- Gerente e atendente precisam estar vinculados a pelo menos uma unidade. O admin não tem vínculo: enxerga todas.
+- Gerente e atendente só veem as próprias unidades, e só as ativas. Unidade de outra pessoa responde 404 (não revela que existe).
+- O admin define a senha inicial de cada usuário e pode redefini-la. Cada um troca a própria senha em "Minha conta", informando a atual. A troca no primeiro acesso não é obrigatória.
+- Senha de 8 a 72 caracteres (o BCrypt ignora o que passa de 72 bytes).
+- O admin não pode desativar a si mesmo nem mudar o próprio perfil, para a pizzaria nunca ficar sem admin.
+- Nome de unidade e e-mail de usuário são únicos, sem diferenciar maiúsculas.
+
+### Catálogo (F1)
+
+- Admin e gerente criam, editam, desativam e reativam categorias, fornecedores e ingredientes; o atendente só consulta.
+- Nada é apagado: cadastros são desativados e reativados (ADR 010).
+- Categoria: nome (único) e descrição opcional.
+- Fornecedor: nome, CNPJ opcional (validado, aceita o formato alfanumérico de 2026, único quando informado), contato, telefone e e-mail.
+- Ingrediente: nome (único), categoria (obrigatória), medida, fornecedor padrão (opcional) e descrição. Saldo, estoque mínimo e custo ficam para a F2; validade não existe (sem lotes).
+- Categoria e fornecedor escolhidos num ingrediente precisam estar ativos; ao editar, manter os atuais é permitido mesmo se foram desativados.
+- A medida de um ingrediente só muda dentro da mesma grandeza (kg para g, nunca kg para L).
 
 ## Tipos de movimentação
 
@@ -66,5 +88,7 @@ O código fica no banco e na API; o rótulo aparece na tela.
 ## Em aberto
 
 Decisões que ainda precisam do Guilherme antes da fase indicada:
+
+- **Antes da F2: embalagens.** A tabela de conversão de medidas (kg = 1000 g) está pronta (ADR 011). Falta decidir se haverá conversão por embalagem ("saco de 25 kg", "caixa com 12 un"), por ingrediente ou por fornecedor, para usar nas compras.
 
 - **Antes da F3: estorno do cancelamento.** Decidido: o estoque baixa quando o pedido entra em preparo, e volta se o pedido for cancelado depois disso. Falta escolher como a volta é registrada (por exemplo, um movimento inverso `ORDER_REVERSAL` ou uma marcação na baixa original). As opções serão discutidas antes da F3.

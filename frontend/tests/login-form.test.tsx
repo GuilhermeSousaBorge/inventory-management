@@ -48,6 +48,8 @@ describe("LoginForm", () => {
       name: "Ana",
       email: "ana@pizzaria.com",
       role: "ADMIN",
+      active: true,
+      units: [],
     });
     renderForm();
 

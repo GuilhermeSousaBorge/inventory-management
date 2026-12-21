@@ -14,4 +14,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
     List<RefreshToken> findAllByFamilyId(UUID familyId);
+
+    /** Sessões ainda não revogadas de um usuário (as vencidas também; revogar de novo não faz mal). */
+    List<RefreshToken> findAllByUserIdAndRevokedAtIsNull(UUID userId);
 }
