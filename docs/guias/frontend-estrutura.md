@@ -115,6 +115,21 @@ Estoque, movimentações e compras não são cadastros (não têm desativar), en
 
 **`FormDialog`** ganhou `submitLabel` e `closeLabel`: no cancelamento, os botões são "Cancelar pedido" e "Voltar", para não haver dois botões "Cancelar" com sentidos opostos.
 
+## Telas de alertas, relatórios e auditoria
+
+| Peça | Onde | Faz |
+| --- | --- | --- |
+| `StockAlertsPanel` | `features/alerts/components/` | Painel do Início com os alertas de estoque das unidades da pessoa |
+| contador no menu | `components/app-nav.tsx` | Número de alertas ao lado de "Estoque" (`useStockAlertSummary`) |
+| `ReportsPage` + `report-tables.tsx` | `features/reports/components/` | Abas de consumo, perdas e vendas; só a aba aberta é buscada |
+| `AuditPage` + `format.ts` | `features/audit/` | Lista da auditoria e a conversão de cada valor em texto |
+| `PeriodFields` | `components/resource/period-fields.tsx` | Dois campos de data (de / até), usados nos relatórios, na auditoria e nas movimentações |
+| `period.ts` | `lib/period.ts` | "Hoje" no fuso de São Paulo, últimos 30 dias, meia-noite com `-03:00` |
+
+**Atualizar sem invalidar:** os alertas dependem do saldo, que muda com compras, pedidos e perdas. Em vez de cada mutação lembrar de invalidar os alertas, a consulta é refeita a cada troca de tela e a cada minuto (`refetchInterval`). Para um painel, é simples e suficiente.
+
+**"Hoje" não é o do navegador:** às 22h do dia 21 em São Paulo já é dia 22 em UTC. O `period.ts` usa `Intl.DateTimeFormat` com `timeZone: "America/Sao_Paulo"` para saber o dia da pizzaria.
+
 ## Formulários
 
 `react-hook-form` controla os campos; `zod` define as regras (`schemas.ts`); `zodResolver` liga os dois. O tipo do formulário sai do schema (`z.infer<typeof loginSchema>`), então regra e tipo nunca ficam diferentes.

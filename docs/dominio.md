@@ -34,6 +34,9 @@ O catálogo (ingredientes, cardápio, fornecedores, categorias) é **um só para
 | Pedido | Venda a um cliente numa unidade, com os itens e o preço do momento | `orders`, `order_items` (F3) |
 | Baixa | Saída automática dos ingredientes da ficha quando o pedido vai para o preparo | `stock_movements` (`ORDER_CONSUMPTION`) |
 | Estorno | Volta dos ingredientes de um pedido cancelado em preparo | `stock_movements` (`ORDER_REVERSAL`) |
+| Alerta de estoque | Ingrediente abaixo do mínimo ou com saldo negativo numa unidade; calculado na hora, sem tabela | consulta em `stock_balances` (F4) |
+| Custo médio | Tudo o que se pagou por um ingrediente dividido por tudo o que se comprou, nas compras recebidas | calculado de `purchase_items` (F4) |
+| Auditoria | Registro de quem criou, editou, desativou ou entrou no sistema, e o que mudou | `audit_log` (F4) |
 
 Os nomes de tabela das fases futuras são uma proposta e podem mudar quando a fase for planejada.
 
@@ -103,6 +106,26 @@ Decididas pelo Guilherme em 2026-12-21 (ADR 013).
   - "foram descartados": `ORDER_REVERSAL` seguido de `WASTE` do mesmo tamanho. O saldo não muda, mas aquilo passa a contar como desperdício.
 - Cancelamento antes do preparo não mexe no estoque; o motivo é opcional.
 
+### Alertas, relatórios e auditoria (F4)
+
+Decididas pelo Guilherme em 2026-12-21 (ADR 014).
+
+- **Alerta de estoque:** calculado na hora a partir dos saldos, sem tabela de alertas. Aparece num painel no Início e num contador ao lado de "Estoque". Todos os perfis veem, nas suas unidades ativas.
+  - "Precisa de ajuste": saldo negativo. Entra mesmo com o ingrediente desativado e vem primeiro.
+  - "Abaixo do mínimo": saldo menor que o mínimo da unidade, só para ingrediente ativo. Saldo igual ao mínimo ainda não alerta.
+  - Aviso por e-mail ou WhatsApp fica para a F5.
+- **Relatórios:** só admin e gerente (o gerente vê as unidades dele). Uma unidade ou todas as que a pessoa enxerga.
+  - Consumo: o que os pedidos gastaram de cada ingrediente (baixas menos estornos).
+  - Perdas: desperdício e descarte por validade de cada ingrediente, separados. O descarte de um pedido cancelado em preparo conta como desperdício.
+  - Vendas: pedidos concluídos, faturamento, ticket médio e ranking por produto e variação, com o preço do momento da venda.
+  - "Movimentações por período" (RF06) é o filtro de datas da tela de Movimentações.
+- **Custo em reais:** custo médio ponderado das compras recebidas do ingrediente até o fim do período, somando todas as unidades. Ingrediente que nunca foi comprado aparece sem custo, e o total avisa que está incompleto.
+- **Período:** início e fim em dias inteiros no fuso de São Paulo, os dois incluídos; no máximo 366 dias; padrão os últimos 30. Vendas contam pela data de conclusão do pedido. Sem exportação CSV por ora.
+- **Auditoria:** registra quem, quando, a ação, o registro (tipo, id e nome no momento), a unidade e o antes e depois dos campos que mudaram.
+  - O que entra: criar, editar, desativar e reativar unidades, usuários, categorias, fornecedores, ingredientes e produtos (com preços e fichas); redefinir e trocar senha (sem a senha); criar, editar, receber e cancelar compras; mudar o estoque mínimo; login certo e recusado (só o e-mail digitado).
+  - Movimentos de estoque e etapas do pedido não entram: já guardam quem e quando nas próprias tabelas.
+  - Só o admin consulta. Nada é editado nem apagado.
+
 ## Tipos de movimentação
 
 O código fica no banco e na API; o rótulo aparece na tela.
@@ -124,4 +147,4 @@ O código fica no banco e na API; o rótulo aparece na tela.
 
 ## Em aberto
 
-Nenhuma decisão pendente para a F3. As da F4 (alertas, relatórios e auditoria) serão levantadas quando ela for planejada.
+Nenhuma decisão pendente para a F4. As da F5 (previsão de compras e notificação externa) serão levantadas quando ela for planejada.

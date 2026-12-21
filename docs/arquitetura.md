@@ -30,18 +30,18 @@ Pacotes (`br.com.easyinventory.<modulo>`), cada um com seus controllers, service
 
 | Módulo | Fase | Conteúdo |
 | --- | --- | --- |
-| `shared` | F0 | Erros, `PageResponse`, busca, tipos de valor (`Email`, `Cnpj`, `MeasureUnit`, `Quantity`, depois `Money`), `Role` e `CurrentUser`, OpenAPI |
+| `shared` | F0 | Erros, `PageResponse`, busca, tipos de valor (`Email`, `Cnpj`, `MeasureUnit`, `Quantity`, depois `Money`), `Role` e `CurrentUser`, OpenAPI; na F4, `AuditEvent` e o período em dias (`DateRange`, `Clock` com o fuso) |
 | `auth` | F0 | Login, refresh, logout, CSRF, segurança e a montagem do `CurrentUser` a cada requisição |
 | `units` | F1 | Unidades e o escopo por unidade (`requireAccess`) |
 | `users` | F1 | Entidade `User`, vínculo com unidades, gestão de usuários, `/api/me` |
 | `catalog` | F1 | Categorias, fornecedores, ingredientes e a tabela de medidas |
 | `stock`, `purchases` | F2 | Saldos, movimentações, compras |
 | `menu`, `orders` | F3 | Produtos, variações, ficha técnica, pedidos |
-| `alerts`, `reports`, `audit` | F4 | Estoque baixo, relatórios, auditoria |
+| `alerts`, `reports`, `audit` | F4 | Alerta de estoque (calculado na hora), relatórios de consumo, perdas e vendas, auditoria por evento |
 
 Um módulo só chama outro pelo Service público dele, nunca pelo Repository. Quando a chamada criaria um ciclo (users avisar o auth, que já depende de users), o módulo publica um evento do Spring e o outro reage.
 
-Dependências atuais: `auth → users → units`; `stock → catalog, units, users`; `purchases → stock, catalog, units, users`; `menu → catalog`; `orders → menu, stock, units, users`; todos dependem de `shared`. `catalog` só depende de `shared`. O `stock` não conhece pedidos: recebe do `orders` só o id do pedido e as quantidades (`OrderEntry`).
+Dependências atuais: `auth → users → units`; `stock → catalog, units, users`; `purchases → stock, catalog, units, users`; `menu → catalog`; `orders → menu, stock, units, users`; `alerts → stock, units`; `reports → stock, purchases, orders, catalog, units`; `audit → users, units`; todos dependem de `shared`. Ninguém depende de `audit`: os services publicam um `AuditEvent` (pacote `shared.audit`) e o `audit` grava na mesma transação (ADR 014). `catalog` só depende de `shared`. O `stock` não conhece pedidos: recebe do `orders` só o id do pedido e as quantidades (`OrderEntry`).
 
 Para não depender das entidades de outro módulo, `stock`, `purchases`, `menu` e `orders` guardam só os ids (de unidade, ingrediente, fornecedor e usuário) e pedem os nomes em lote aos services (`IngredientService.summaries`, `UnitService.summaries`...). A única exceção é a consulta da tela de estoque, que faz um `LEFT JOIN` de leitura com `ingredients` e `categories` porque busca, filtro e paginação precisam acontecer juntos no banco.
 
@@ -64,7 +64,8 @@ Para não depender das entidades de outro módulo, `stock`, `purchases`, `menu` 
 - Rotas em `/api/...`, nomes no plural (`/api/units`).
 - `size` padrão 20, máximo 100. Listas de cadastro aceitam `search` e `active`.
 - Desativar e reativar: `POST /api/x/{id}/deactivate` e `/activate`. Não há `DELETE` (ADR 010).
-- Única lista sem paginação: `GET /api/measure-units`, que é fixa e tem 5 itens.
+- Listas sem paginação: `GET /api/measure-units`, que é fixa e tem 5 itens, e os relatórios (`/api/reports/*`), que têm no máximo uma linha por ingrediente ou variação e precisam da lista inteira para os totais.
+- Filtros por período em dias (`from`, `to` como `2026-12-01`, os dois incluídos) usam o fuso da pizzaria (`app.time-zone`); no máximo 366 dias, padrão os últimos 30.
 - Datas ISO 8601 com fuso; dinheiro em centavos (`priceCents`); enums como texto.
 - Estoque é sempre de uma unidade, então as rotas ficam embaixo dela: `/api/units/{unitId}/stock` e `/api/units/{unitId}/movements`. Compras e pedidos ficam em `/api/purchases` e `/api/orders`, com a unidade como filtro, porque o admin lista os de todas as lojas. O cardápio fica em `/api/products` (é um só para todas as unidades).
 - A documentação interativa fica em `http://localhost:8080/swagger-ui` (só em dev).

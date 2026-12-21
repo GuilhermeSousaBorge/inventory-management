@@ -14,6 +14,8 @@ Ordem de leitura sugerida:
 | [cadastros.md](cadastros.md) | Catálogo (categorias, fornecedores, ingredientes), desativar em vez de apagar, medidas e `Quantity`, CNPJ |
 | [estoque-e-compras.md](estoque-e-compras.md) | Saldo por unidade, movimentações, lock pessimista e ordem de locks, compras, dinheiro em centavos |
 | [cardapio-e-pedidos.md](cardapio-e-pedidos.md) | Cardápio com variações e ficha técnica, ciclo do pedido, baixa no preparo, estorno, saldo negativo |
+| [alertas-e-relatorios.md](alertas-e-relatorios.md) | Alerta de estoque, relatórios de consumo, perdas e vendas, custo médio ponderado, período e fuso |
+| [auditoria.md](auditoria.md) | Quem fez o quê: eventos do Spring na mesma transação, só o que mudou, login recusado |
 | [frontend-estrutura.md](frontend-estrutura.md) | Pastas, cliente HTTP, TanStack Query, formulários, telas de cadastro, `proxy.ts` |
 | [testes.md](testes.md) | Testes de unidade e de integração, Testcontainers, armadilhas encontradas |
 

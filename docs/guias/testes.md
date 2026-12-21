@@ -67,6 +67,10 @@ Os testes usam `.with(csrf())` para não precisar buscar o token a cada chamada.
 
 Os testes de concorrência (`StockConcurrencyTest`, `OrderConcurrencyTest`) commitam de verdade: unidades com saldo, movimentos e pedidos ficam no banco até o fim da execução. Um teste que apague tabelas inteiras (`unitRepository.deleteAll()`) quebra na chave estrangeira, e só quando roda depois deles. Foi o que aconteceu com o `UnitControllerTest` na F3. Por isso nenhum teste apaga dados dos outros: quem precisa contar registros usa um prefixo próprio na busca, e quem procura o seu usa o id.
 
+### Armadilha: a auditoria aponta para os usuários
+
+Desde a F4, criar, editar ou entrar no sistema grava uma linha em `audit_log`, que tem chave estrangeira para `users`. O `AuthRefreshTest`, que não é `@Transactional` e apaga os usuários entre um teste e outro, passou a quebrar na chave estrangeira. Ele agora apaga a auditoria antes (`auditLogRepository.deleteAll()`). Qualquer teste novo que apague usuários precisa fazer o mesmo.
+
 ### Nomes dos testes
 
 Em português, dizendo o comportamento: `reusoDeTokenJaTrocadoRevogaAFamiliaInteira`. Se o teste falha, o nome já diz o que quebrou.
