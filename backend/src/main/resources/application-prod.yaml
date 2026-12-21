@@ -1,0 +1,17 @@
+# Perfil de produção. Segredos sempre por variável de ambiente, nunca aqui.
+spring:
+  jpa:
+    show-sql: false
+
+# A documentação da API fica só em dev
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+# Logs em JSON no stdout (recurso nativo do Spring Boot 4), prontos para um coletor de logs
+logging:
+  structured:
+    format:
+      console: logstash

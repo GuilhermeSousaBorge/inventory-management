@@ -1,12 +1,12 @@
 import type { NextConfig } from "next";
 
-const backendUrl = process.env.BACKEND_URL ?? "http://localhost:8080";
+// O navegador só chama /api/* no próprio domínio; o Next repassa ao backend.
+// Assim os cookies de sessão são first-party (ADR 004).
+const apiUrl = process.env.API_INTERNAL_URL ?? "http://localhost:8080";
 
 const nextConfig: NextConfig = {
-  // Emit a minimal self-contained server bundle for Docker (.next/standalone)
-  output: "standalone",
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${backendUrl}/:path*` }];
+    return [{ source: "/api/:path*", destination: `${apiUrl}/api/:path*` }];
   },
 };
 
