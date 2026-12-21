@@ -23,7 +23,8 @@ import jakarta.persistence.Table;
  * de um ingrediente é a soma dos movimentos dele, e um relatório de perdas é um SUM simples.
  *
  * Cada tipo tem um método de fábrica com só os campos que fazem sentido para ele: uma
- * compra sempre aponta para a compra, uma transferência sempre aponta para a outra loja.
+ * compra sempre aponta para a compra, uma transferência sempre aponta para a outra loja,
+ * a baixa e o estorno de um pedido sempre apontam para o pedido.
  */
 @Entity
 @Table(name = "stock_movements")
@@ -64,6 +65,8 @@ public class StockMovement {
     private UUID transferId;
 
     private UUID counterpartUnitId;
+
+    private UUID orderId;
 
     protected StockMovement() {
         // exigido pelo JPA
@@ -109,6 +112,27 @@ public class StockMovement {
         StockMovement movement = new StockMovement(change, type, reason);
         movement.transferId = transferId;
         movement.counterpartUnitId = otherUnitId;
+        return movement;
+    }
+
+    /** Baixa de um ingrediente da ficha técnica, quando o pedido vai para o preparo. */
+    static StockMovement orderConsumption(BalanceChange change, UUID orderId) {
+        return forOrder(change, MovementType.ORDER_CONSUMPTION, orderId, null);
+    }
+
+    /** Estorno de uma baixa: o pedido foi cancelado em preparo. O motivo é o do cancelamento. */
+    static StockMovement orderReversal(BalanceChange change, UUID orderId, String reason) {
+        return forOrder(change, MovementType.ORDER_REVERSAL, orderId, reason);
+    }
+
+    /** Desperdício de um pedido cancelado em preparo, quando os ingredientes não voltam. */
+    static StockMovement orderDiscard(BalanceChange change, UUID orderId, String reason) {
+        return forOrder(change, MovementType.WASTE, orderId, reason);
+    }
+
+    private static StockMovement forOrder(BalanceChange change, MovementType type, UUID orderId, String reason) {
+        StockMovement movement = new StockMovement(change, type, reason);
+        movement.orderId = orderId;
         return movement;
     }
 
@@ -158,6 +182,10 @@ public class StockMovement {
 
     public UUID getCounterpartUnitId() {
         return counterpartUnitId;
+    }
+
+    public UUID getOrderId() {
+        return orderId;
     }
 
     /**

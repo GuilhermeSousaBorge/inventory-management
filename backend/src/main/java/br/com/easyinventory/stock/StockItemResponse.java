@@ -15,10 +15,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
  *
  * @param minimumQuantity  null quando a unidade não definiu mínimo
  * @param ingredientActive false para ingrediente desativado que ainda tem saldo
+ * @param needsAdjustment  saldo negativo: os pedidos consumiram mais do que o sistema
+ *                         tinha, então a contagem física está diferente (ADR 013)
  */
 public record StockItemResponse(CatalogRef ingredient, CatalogRef category, MeasureUnit measureUnit,
         BigDecimal quantity, @Schema(nullable = true) BigDecimal minimumQuantity, boolean belowMinimum,
-        boolean ingredientActive) {
+        boolean ingredientActive, boolean needsAdjustment) {
 
     static StockItemResponse from(StockRow row) {
         BigDecimal quantity = row.quantity() == null ? BigDecimal.ZERO : row.quantity();
@@ -26,7 +28,8 @@ public record StockItemResponse(CatalogRef ingredient, CatalogRef category, Meas
         boolean below = row.minimumQuantity() != null && quantity.compareTo(row.minimumQuantity()) < 0;
         return new StockItemResponse(new CatalogRef(row.ingredientId(), row.ingredientName()),
                 new CatalogRef(row.categoryId(), row.categoryName()), row.measureUnit(),
-                fromBase(quantity, row.measureUnit()), minimum(row), below, row.ingredientActive());
+                fromBase(quantity, row.measureUnit()), minimum(row), below, row.ingredientActive(),
+                quantity.signum() < 0);
     }
 
     private static BigDecimal minimum(StockRow row) {

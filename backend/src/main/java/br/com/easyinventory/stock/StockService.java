@@ -89,9 +89,9 @@ public class StockService {
 
     @Transactional(readOnly = true)
     public PageResponse<MovementResponse> movements(CurrentUser user, UUID unitId, UUID ingredientId,
-            MovementType type, ZonedDateTime from, ZonedDateTime to, Pageable pageable) {
+            MovementType type, UUID orderId, ZonedDateTime from, ZonedDateTime to, Pageable pageable) {
         unitService.requireVisible(user, unitId);
-        Page<StockMovement> page = movementRepository.search(unitId, ingredientId, type,
+        Page<StockMovement> page = movementRepository.search(unitId, ingredientId, type, orderId,
                 Objects.requireNonNullElse(from, NO_START), Objects.requireNonNullElse(to, NO_END), pageable);
         Names names = namesFor(page.getContent());
         return PageResponse.from(page, movement -> MovementResponse.from(movement, names));
@@ -187,6 +187,58 @@ public class StockService {
                 });
     }
 
+    /**
+     * Baixa automática de um pedido que foi para o preparo. Chamado só pelo OrderService,
+     * dentro da transação dele (Propagation.MANDATORY, como receivePurchase).
+     *
+     * Aceita saldo negativo (applyAllowingNegative): a pizza está sendo feita de verdade,
+     * então recusar a baixa só travaria a venda. O saldo negativo aparece na tela de
+     * estoque como "precisa de ajuste" (ADR 013).
+     *
+     * Os saldos são travados em ordem de ingrediente (LOCK_ORDER): dois pedidos com
+     * farinha e mussarela ao mesmo tempo travam os dois na mesma ordem e não se bloqueiam.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void consumeForOrder(UUID unitId, UUID orderId, UUID userId, List<OrderEntry> entries) {
+        entries.stream()
+                .sorted(Comparator.comparing(OrderEntry::ingredientId, LOCK_ORDER))
+                .forEach(entry -> {
+                    StockBalance balance = lockOrCreate(unitId, entry.ingredientId());
+                    BalanceChange change = applyAllowingNegative(balance, entry.baseQuantity().negate(), userId);
+                    movementRepository.save(StockMovement.orderConsumption(change, orderId));
+                });
+    }
+
+    /**
+     * Cancelamento de um pedido que já tinha dado baixa. Lê as baixas gravadas do pedido e
+     * devolve exatamente o que saiu, sem recalcular pela ficha técnica: se a ficha mudou
+     * entre o preparo e o cancelamento, a conta continua certa.
+     *
+     * RETURN grava um ORDER_REVERSAL (entrada) por ingrediente. DISCARD grava o
+     * ORDER_REVERSAL e logo um WASTE do mesmo tamanho: o saldo fica como estava (a comida
+     * foi para o lixo), mas os relatórios passam a contar aquilo como desperdício, e não
+     * como consumo de venda. Nada é editado: o histórico só ganha linhas (ADR 012 e 013).
+     *
+     * Quem chama (OrderService) trava o pedido antes, então o mesmo pedido não é estornado
+     * duas vezes.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void reverseOrder(UUID orderId, UUID userId, CanceledOrderStock destination, String reason) {
+        movementRepository.findByOrderIdAndType(orderId, MovementType.ORDER_CONSUMPTION).stream()
+                .sorted(Comparator.comparing(StockMovement::getIngredientId, LOCK_ORDER))
+                .forEach(consumption -> {
+                    StockBalance balance = lockOrCreate(consumption.getUnitId(), consumption.getIngredientId());
+                    BigDecimal consumed = consumption.getQuantity().negate();
+                    BalanceChange back = applyAllowingNegative(balance, consumed, userId);
+                    movementRepository.save(StockMovement.orderReversal(back, orderId, reason));
+                    if (destination == CanceledOrderStock.RETURN) {
+                        return;
+                    }
+                    BalanceChange discarded = applyAllowingNegative(balance, consumed.negate(), userId);
+                    movementRepository.save(StockMovement.orderDiscard(discarded, orderId, reason));
+                });
+    }
+
     // ---------- apoio ----------
 
     /** Os dois passos de StockBalanceRepository: garante a linha e a lê travada. */
@@ -205,6 +257,11 @@ public class StockService {
 
     private static BalanceChange applyChange(StockBalance balance, BigDecimal delta, UUID userId) {
         BigDecimal after = balance.apply(delta);
+        return new BalanceChange(balance.getUnitId(), balance.getIngredientId(), delta, after, userId);
+    }
+
+    private static BalanceChange applyAllowingNegative(StockBalance balance, BigDecimal delta, UUID userId) {
+        BigDecimal after = balance.applyAllowingNegative(delta);
         return new BalanceChange(balance.getUnitId(), balance.getIngredientId(), delta, after, userId);
     }
 

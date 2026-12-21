@@ -11,8 +11,14 @@ public enum MovementType {
 
     /** Recebimento de uma compra. */
     PURCHASE(Direction.IN),
-    /** Baixa automática pela ficha técnica (chega na F3). */
+    /** Baixa automática pela ficha técnica, quando o pedido vai para o preparo. */
     ORDER_CONSUMPTION(Direction.OUT),
+    /**
+     * Estorno: o pedido em preparo foi cancelado e os ingredientes voltaram. É um
+     * movimento novo, e não uma marcação na baixa original, porque o histórico nunca é
+     * editado (ADR 013).
+     */
+    ORDER_REVERSAL(Direction.IN),
     /** Perda no preparo: pizza refeita, massa queimada, ingrediente derrubado. */
     WASTE(Direction.OUT),
     /** Descarte por estar vencido ou estragado. */
