@@ -1,2 +1,31 @@
+# IDEs e ferramentas
+.idea/
+*.iml
+.vscode/
+.DS_Store
 .claude/settings.local.json
-docs/arquitetura/
+
+# Variáveis de ambiente (o modelo versionado é o .env.example)
+.env
+.env.*
+!.env.example
+
+# Backend (Maven)
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# Frontend (Next.js)
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/coverage/
+frontend/*.tsbuildinfo
+frontend/next-env.d.ts
+
+# Legado (só referência)
+legacy/frontend/node_modules/
+legacy/frontend/.next/
+legacy/backend/target/
+
+# Logs
+*.log

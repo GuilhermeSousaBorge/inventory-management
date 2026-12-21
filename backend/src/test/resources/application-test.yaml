@@ -1,0 +1,10 @@
+# Perfil dos testes (@ActiveProfiles("test")). O banco vem do Testcontainers (@ServiceConnection).
+# Valores fixos para os testes não dependerem do .env.
+app:
+  jwt:
+    secret: segredo-de-teste-com-mais-de-32-caracteres-123
+    access-ttl: PT15M
+    refresh-ttl: P30D
+  cookie:
+    secure: false
+

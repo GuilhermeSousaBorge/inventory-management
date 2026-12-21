@@ -1,0 +1,13 @@
+# Perfil de desenvolvimento local (padrão quando SPRING_PROFILES_ACTIVE não é definido).
+# Sem segredos aqui: os valores vêm do ../.env.
+spring:
+  jpa:
+    show-sql: true
+
+# Admin criado na subida em dev (DevSeed), só se o e-mail ainda não existir
+app:
+  seed:
+    admin:
+      name: Administrador
+      email: admin@easyinventory.local
+      password: ${SEED_ADMIN_PASSWORD:admin12345}
