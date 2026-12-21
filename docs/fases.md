@@ -5,8 +5,8 @@ Cada fase entrega backend, telas, testes e documentação juntos, num ou mais PR
 | Fase | Entrega | Requisitos | Status |
 | --- | --- | --- | --- |
 | F0 | Fundação: limpeza e `legacy/`, documentação e ADRs, Compose enxuto, CI, autenticação por cookie com três perfis, esqueleto do frontend com login | RF07 (parte) | Concluída |
-| F1 | Unidades e vínculo de usuários; gestão de usuários; cadastros de categorias, fornecedores e ingredientes; tipo `Quantity` | RF01, RF07 | Em revisão |
-| F2 | Saldos por unidade, estoque mínimo, movimentações (entrada, perda, ajuste, transferência) e compras com recebimento | RF02 | A planejar |
+| F1 | Unidades e vínculo de usuários; gestão de usuários; cadastros de categorias, fornecedores e ingredientes; tipo `Quantity` | RF01, RF07 | Concluída |
+| F2 | Saldos por unidade, estoque mínimo, movimentações (entrada, perda, ajuste, transferência) e compras com recebimento | RF02 | Em revisão |
 | F3 | Cardápio com variações e ficha técnica; pedidos e baixa automática | RF04, RF05 | A planejar |
 | F4 | Alerta de estoque baixo, relatórios (consumo, perdas, vendas), auditoria. Remove `legacy/` | RF03, RF06 | A planejar |
 | F5 | Previsão de compras e notificação externa (e-mail/WhatsApp) | RF08 | A planejar |
@@ -42,3 +42,15 @@ Cada fase entrega backend, telas, testes e documentação juntos, num ou mais PR
 - Frontend: menu por perfil; telas de unidades, usuários, categorias, fornecedores, ingredientes e "Minha conta"; componentes de cadastro reaproveitáveis (`components/resource/`).
 - Correção da F0: refresh recusado apaga os cookies, para o front não ficar preso entre `/login` e `/inicio`.
 - RF01 parcial: a quantidade mínima do ingrediente é por unidade e chega com o saldo, na F2.
+
+## F2: o que foi entregue
+
+- Backend: módulos `stock` e `purchases`; migração V3 com `stock_balances`, `stock_movements`, `purchases` e `purchase_items`.
+- Saldo e estoque mínimo por unidade, com lista de reposição (`belowMinimum=true`).
+- Perdas (desperdício e descarte), ajuste por contagem física e transferência entre unidades (dois movimentos ligados).
+- Compras com ciclo pendente → recebida ou cancelada; receber dá entrada de todos os itens na mesma transação.
+- Saldo com lock pessimista e ordem fixa de locks (ADR 012), com teste de concorrência.
+- Tipos novos: `Money` (centavos), `IngredientSummary` (conversão para a medida base), `QuantityRequest`.
+- `GET /api/units/transfer-destinations`, para o gerente escolher o destino de uma transferência.
+- Frontend: telas de Estoque, Movimentações e Compras; seletor de unidade; diálogo de confirmação.
+- RF01 completo (quantidade mínima por unidade). RF02 completo, menos a saída por pedido, que chega com a F3.

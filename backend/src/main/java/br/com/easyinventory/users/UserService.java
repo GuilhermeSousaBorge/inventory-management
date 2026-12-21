@@ -1,11 +1,14 @@
 package br.com.easyinventory.users;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -76,6 +79,20 @@ public class UserService {
         return userRepository.findWithUnitsById(id)
                 .filter(User::isActive)
                 .map(user -> new CurrentUser(user.getId(), user.getRole(), user.getUnitIds()));
+    }
+
+    /**
+     * Nomes de vários usuários numa consulta só, para mostrar "quem fez" em movimentos e
+     * compras. Inclui inativos: quem saiu da pizzaria continua no histórico.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, UserSummary> summaries(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return userRepository.findAllById(ids).stream()
+                .map(UserSummary::from)
+                .collect(Collectors.toMap(UserSummary::id, Function.identity()));
     }
 
     // ---------- usuário logado ----------

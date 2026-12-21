@@ -52,6 +52,12 @@ public class UnitService {
         return PageResponse.from(own, UnitResponse::from);
     }
 
+    /** Todas as unidades ativas, só id e nome (destinos de transferência). */
+    @Transactional(readOnly = true)
+    public PageResponse<UnitSummary> activeSummaries(Pageable pageable) {
+        return PageResponse.from(unitRepository.search("%", true, pageable), UnitSummary::from);
+    }
+
     @Transactional(readOnly = true)
     public UnitResponse get(CurrentUser user, UUID id) {
         return UnitResponse.from(findAccessible(user, id));
@@ -104,6 +110,28 @@ public class UnitService {
             return;
         }
         throw new InvalidDataException("A unidade está desativada", "UNIT_INACTIVE");
+    }
+
+    /**
+     * Para leituras (saldo, histórico, compras): a unidade precisa estar no alcance do
+     * usuário. O admin enxerga também as desativadas, para consultar o histórico delas;
+     * gerente e atendente não veem unidade desativada (como na lista de unidades).
+     */
+    @Transactional(readOnly = true)
+    public void requireVisible(CurrentUser user, UUID unitId) {
+        Unit unit = findAccessible(user, unitId);
+        if (unit.isActive() || user.isAdmin()) {
+            return;
+        }
+        throw notFound();
+    }
+
+    /** Destino de uma transferência: qualquer unidade ativa, mesmo fora do vínculo de quem envia. */
+    @Transactional(readOnly = true)
+    public UnitSummary requireActiveSummary(UUID unitId) {
+        Unit unit = unitRepository.findById(unitId).filter(Unit::isActive)
+                .orElseThrow(() -> new InvalidDataException("Unidade inexistente ou desativada", "INVALID_UNIT"));
+        return UnitSummary.from(unit);
     }
 
     /** Usado ao vincular usuários: toda unidade nova no vínculo precisa existir e estar ativa. */

@@ -1,7 +1,7 @@
 "use client";
 
 // Tela de ingredientes, com filtro por categoria. Admin e gerente editam;
-// atendente só consulta. Saldo e estoque mínimo por unidade chegam na F2.
+// atendente só consulta. Saldo e estoque mínimo por unidade ficam na tela de Estoque.
 
 import { Plus } from "lucide-react";
 import { useState } from "react";

@@ -27,7 +27,7 @@ O catálogo (ingredientes, cardápio, fornecedores, categorias) é **um só para
 | Saldo | Quantidade atual de um ingrediente numa unidade | `stock_balances` (F2) |
 | Estoque mínimo | Quantidade abaixo da qual a unidade precisa repor; definido por ingrediente e unidade | `stock_balances` (F2) |
 | Movimentação | Qualquer entrada ou saída de estoque, com quem fez e por quê | `stock_movements` (F2) |
-| Compra | Pedido a um fornecedor; ao ser recebida, gera entradas no estoque | `purchases` (F2) |
+| Compra | Pedido a um fornecedor; ao ser recebida, gera entradas no estoque | `purchases`, `purchase_items` (F2) |
 | Produto | Item do cardápio (Margherita, Coca-Cola) | `products` (F3) |
 | Variação | Versão vendável de um produto (P, M, G ou única), com preço e ficha técnica | `product_variants` (F3) |
 | Ficha técnica | Ingredientes e quantidades para produzir uma variação | `recipe_items` (F3) |
@@ -67,6 +67,21 @@ As regras abaixo já estão decididas. Cada fase acrescenta as suas aqui, no mes
 - Categoria e fornecedor escolhidos num ingrediente precisam estar ativos; ao editar, manter os atuais é permitido mesmo se foram desativados.
 - A medida de um ingrediente só muda dentro da mesma grandeza (kg para g, nunca kg para L).
 - Não há cadastro de embalagens ("saco de 25 kg", "caixa com 12 un"): compras e movimentações são lançadas direto em kg, g, L, ml ou un.
+
+### Estoque, movimentações e compras (F2)
+
+- O saldo e o estoque mínimo são por ingrediente e por unidade. Ingrediente que a unidade nunca movimentou aparece com saldo zero.
+- O banco guarda quantidades na medida base (g, ml, un). A pessoa pode lançar em qualquer medida da mesma grandeza do ingrediente (comprar em kg um ingrediente controlado em g); outra grandeza é recusada.
+- Desperdício, descarte por validade, ajuste e transferência nunca deixam o saldo negativo (`INSUFFICIENT_STOCK`). O consumo por pedido será decidido na F3.
+- Ajuste de inventário: a pessoa informa a **contagem física** e o sistema grava a diferença; motivo obrigatório. Contagem igual ao saldo não gera movimento.
+- Transferência: quem envia precisa ter acesso à unidade de origem; o destino é qualquer unidade ativa, mesmo fora do vínculo. Os dois movimentos são gravados juntos, com o mesmo `transferId`.
+- Todo movimento tem a data e a hora em que foi registrado; não há lançamento retroativo.
+- Perda e ajuste aceitam ingrediente desativado (para zerar o que sobrou); compra e transferência exigem ingrediente ativo.
+- Admin e gerente registram perdas, ajustes, transferências e mínimos, nas unidades em que trabalham. O atendente consulta saldo e histórico.
+- Compra: unidade, fornecedor ativo e pelo menos um item; cada ingrediente uma vez só. Cada item tem quantidade e **preço total do item em centavos**.
+- Ciclo da compra: `PENDING` (pode editar) → `RECEIVED` (dá entrada de todos os itens no estoque, de uma vez) ou `CANCELED`. Não há recebimento parcial nem volta atrás.
+- Compras são só de admin e gerente; o gerente vê as das unidades dele.
+- Custo médio não é guardado: os relatórios (F4) calculam a partir das compras.
 
 ## Tipos de movimentação
 

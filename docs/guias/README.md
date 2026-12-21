@@ -12,6 +12,7 @@ Ordem de leitura sugerida:
 | [autenticacao.md](autenticacao.md) | Login, cookies, CSRF, refresh rotativo, logout, do backend ao navegador |
 | [usuarios-e-unidades.md](usuarios-e-unidades.md) | Perfis, vínculo com unidades, escopo por unidade, gestão de usuários e senhas |
 | [cadastros.md](cadastros.md) | Catálogo (categorias, fornecedores, ingredientes), desativar em vez de apagar, medidas e `Quantity`, CNPJ |
+| [estoque-e-compras.md](estoque-e-compras.md) | Saldo por unidade, movimentações, lock pessimista e ordem de locks, compras, dinheiro em centavos |
 | [frontend-estrutura.md](frontend-estrutura.md) | Pastas, cliente HTTP, TanStack Query, formulários, telas de cadastro, `proxy.ts` |
 | [testes.md](testes.md) | Testes de unidade e de integração, Testcontainers, armadilhas encontradas |
 
