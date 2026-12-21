@@ -23,8 +23,8 @@ import br.com.easyinventory.units.UnitSummary;
  *
  * Por que não uma tabela de alertas ("lido", "resolvido"): o alerta é só um jeito de ver
  * o saldo. Guardar uma cópia obrigaria a manter as duas coisas em sincronia a cada
- * movimento, e um alerta "resolvido" com o saldo ainda baixo seria mentira. Quando houver
- * aviso por e-mail ou WhatsApp (F5), aí sim será preciso lembrar o que já foi avisado.
+ * movimento, e um alerta "resolvido" com o saldo ainda baixo seria mentira. O resumo
+ * por e-mail (módulo notifications, F5) usa este mesmo service e guarda só o que já enviou.
  *
  * Este módulo decide o alcance (quais unidades a pessoa enxerga, pelo UnitService) e o
  * formato da resposta. Os saldos vêm do StockService, porque só o módulo stock lê

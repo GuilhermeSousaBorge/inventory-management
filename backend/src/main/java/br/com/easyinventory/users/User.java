@@ -67,6 +67,10 @@ public class User {
     @BatchSize(size = 100)
     private Set<UUID> unitIds = new HashSet<>();
 
+    /** A pessoa quer receber o resumo diário do estoque por e-mail (F5)? Começa ligado. */
+    @Column(nullable = false)
+    private boolean stockSummaryEnabled = true;
+
     @CreationTimestamp
     private ZonedDateTime createdAt;
 
@@ -126,6 +130,10 @@ public class User {
         this.status = UserStatus.ACTIVE;
     }
 
+    public void chooseStockSummary(boolean enabled) {
+        this.stockSummaryEnabled = enabled;
+    }
+
     public boolean isActive() {
         return status == UserStatus.ACTIVE;
     }
@@ -176,6 +184,10 @@ public class User {
     /** Cópia só de leitura: ninguém de fora altera o vínculo sem passar por update(). */
     public Set<UUID> getUnitIds() {
         return Set.copyOf(unitIds);
+    }
+
+    public boolean isStockSummaryEnabled() {
+        return stockSummaryEnabled;
     }
 
     public ZonedDateTime getCreatedAt() {

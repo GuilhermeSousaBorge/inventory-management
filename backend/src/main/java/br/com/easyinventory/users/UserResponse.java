@@ -14,8 +14,10 @@ import br.com.easyinventory.units.UnitSummary;
  * Só os campos públicos: o hash da senha nunca sai.
  *
  * @param units unidades do vínculo, com nome; vazia para o admin
+ * @param stockSummaryEnabled quer o resumo diário do estoque por e-mail (só vai para admin e gerente)
  */
-public record UserResponse(UUID id, String name, String email, Role role, boolean active, List<UnitSummary> units) {
+public record UserResponse(UUID id, String name, String email, Role role, boolean active, List<UnitSummary> units,
+        boolean stockSummaryEnabled) {
 
     /**
      * Recebe o mapa de nomes já carregado pelo service (uma consulta para a lista toda).
@@ -28,6 +30,6 @@ public record UserResponse(UUID id, String name, String email, Role role, boolea
                 .sorted(Comparator.comparing(UnitSummary::name))
                 .toList();
         return new UserResponse(user.getId(), user.getName(), user.getEmail().value(), user.getRole(),
-                user.isActive(), units);
+                user.isActive(), units, user.isStockSummaryEnabled());
     }
 }

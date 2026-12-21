@@ -140,6 +140,20 @@ public class StockService {
         return movementRepository.totalsByIngredient(unitIds, types, from, to);
     }
 
+    // ---------- previsão de compras (F5); quem chama já conferiu o acesso à unidade ----------
+
+    @Transactional(readOnly = true)
+    public List<StockLevel> levels(UUID unitId) {
+        return balanceRepository.findLevels(unitId);
+    }
+
+    /** Quando cada ingrediente foi usado pela primeira vez; quem nunca foi usado fica fora do mapa. */
+    @Transactional(readOnly = true)
+    public Map<UUID, ZonedDateTime> firstUses(UUID unitId) {
+        return movementRepository.firstUses(unitId).stream()
+                .collect(Collectors.toMap(FirstUse::ingredientId, FirstUse::usedAt));
+    }
+
     // ---------- operações (admin e gerente; o controller confere o perfil) ----------
 
     /** Define ou tira (minimum null) o estoque mínimo do ingrediente nesta unidade. */

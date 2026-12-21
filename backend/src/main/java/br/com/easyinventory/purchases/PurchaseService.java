@@ -158,7 +158,7 @@ public class PurchaseService {
                 purchase.totalCents() % 100);
     }
 
-    // ---------- usado pelo módulo reports ----------
+    // ---------- usado pelos módulos reports e forecast ----------
 
     /**
      * Custo médio ponderado de cada ingrediente, com as compras recebidas antes de until
@@ -173,6 +173,16 @@ public class PurchaseService {
         return purchaseRepository.costTotals(ingredientIds, until).stream()
                 .collect(Collectors.toMap(PurchaseRepository.CostTotals::getIngredientId,
                         row -> new AverageCost(row.getTotalCents(), row.getQuantity())));
+    }
+
+    /**
+     * O que a unidade já comprou e ainda não chegou, por ingrediente na medida base. A
+     * previsão desconta isso para não sugerir a mesma compra duas vezes.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, BigDecimal> pendingQuantities(UUID unitId) {
+        return purchaseRepository.pendingQuantities(unitId).stream()
+                .collect(Collectors.toMap(PendingQuantity::ingredientId, PendingQuantity::quantity));
     }
 
     // ---------- apoio ----------
