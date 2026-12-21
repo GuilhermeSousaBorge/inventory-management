@@ -187,11 +187,7 @@ export function StockPage() {
                     : formatQuantity(item.minimumQuantity, symbol)}
                 </TableCell>
                 <TableCell>
-                  {item.belowMinimum ? (
-                    <Badge variant="destructive">Abaixo do mínimo</Badge>
-                  ) : (
-                    <Badge variant="secondary">OK</Badge>
-                  )}
+                  <StockStatus item={item} />
                 </TableCell>
                 {canOperate && (
                   <TableCell className="text-right whitespace-nowrap">
@@ -231,4 +227,26 @@ export function StockPage() {
       />
     </section>
   );
+}
+
+/**
+ * Situação do saldo. Saldo negativo vem antes de "abaixo do mínimo": só os pedidos
+ * deixam o saldo negativo (ADR 013), e isso quer dizer que a contagem física está
+ * diferente do sistema. A saída é um ajuste de inventário.
+ */
+function StockStatus({ item }: { item: StockItem }) {
+  if (item.needsAdjustment) {
+    return (
+      <Badge
+        variant="destructive"
+        title="Os pedidos consumiram mais do que o sistema tinha. Conte o estoque e registre um ajuste."
+      >
+        Precisa de ajuste
+      </Badge>
+    );
+  }
+  if (item.belowMinimum) {
+    return <Badge variant="destructive">Abaixo do mínimo</Badge>;
+  }
+  return <Badge variant="secondary">OK</Badge>;
 }

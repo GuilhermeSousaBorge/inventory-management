@@ -100,6 +100,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/products/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["get_4"];
+    put: operations["update_4"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["get_5"];
+    put: operations["update_5"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/me/password": {
     parameters: {
       query?: never;
@@ -123,8 +155,8 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations["get_4"];
-    put: operations["update_4"];
+    get: operations["get_6"];
+    put: operations["update_6"];
     post?: never;
     delete?: never;
     options?: never;
@@ -139,8 +171,8 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations["get_5"];
-    put: operations["update_5"];
+    get: operations["get_7"];
+    put: operations["update_7"];
     post?: never;
     delete?: never;
     options?: never;
@@ -388,7 +420,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/ingredients": {
+  "/api/products": {
     parameters: {
       query?: never;
       header?: never;
@@ -404,7 +436,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/ingredients/{id}/deactivate": {
+  "/api/products/{id}/deactivate": {
     parameters: {
       query?: never;
       header?: never;
@@ -420,7 +452,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/ingredients/{id}/activate": {
+  "/api/products/{id}/activate": {
     parameters: {
       query?: never;
       header?: never;
@@ -436,7 +468,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/categories": {
+  "/api/orders": {
     parameters: {
       query?: never;
       header?: never;
@@ -452,7 +484,71 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/categories/{id}/deactivate": {
+  "/api/orders/{id}/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["start"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/{id}/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["complete"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/orders/{id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["cancel_1"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/ingredients": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["list_6"];
+    put?: never;
+    post: operations["create_6"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/ingredients/{id}/deactivate": {
     parameters: {
       query?: never;
       header?: never;
@@ -468,7 +564,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/categories/{id}/activate": {
+  "/api/ingredients/{id}/activate": {
     parameters: {
       query?: never;
       header?: never;
@@ -478,6 +574,54 @@ export interface paths {
     get?: never;
     put?: never;
     post: operations["activate_4"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/categories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["list_7"];
+    put?: never;
+    post: operations["create_7"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/categories/{id}/deactivate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["deactivate_5"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/categories/{id}/activate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["activate_5"];
     delete?: never;
     options?: never;
     head?: never;
@@ -539,7 +683,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations["list_6"];
+    get: operations["list_8"];
     put?: never;
     post?: never;
     delete?: never;
@@ -555,7 +699,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations["list_7"];
+    get: operations["list_9"];
     put?: never;
     post?: never;
     delete?: never;
@@ -587,7 +731,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get: operations["list_8"];
+    get: operations["list_10"];
     put?: never;
     post?: never;
     delete?: never;
@@ -679,6 +823,7 @@ export interface components {
       minimumQuantity: number | null;
       belowMinimum: boolean;
       ingredientActive: boolean;
+      needsAdjustment: boolean;
     };
     UnitRequest: {
       name: string;
@@ -752,6 +897,90 @@ export interface components {
       id: string;
       name: string;
     };
+    ProductRequest: {
+      name: string;
+      description?: string;
+      variants: components["schemas"]["VariantRequest"][];
+    };
+    RecipeItemRequest: {
+      /** Format: uuid */
+      ingredientId: string;
+      quantity: components["schemas"]["QuantityRequest"];
+    };
+    VariantRequest: {
+      name: string;
+      /** Format: int64 */
+      priceCents: number;
+      recipe: components["schemas"]["RecipeItemRequest"][];
+    };
+    ProductResponse: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      description: string | null;
+      active: boolean;
+      variants: components["schemas"]["VariantResponse"][];
+    };
+    RecipeItemResponse: {
+      ingredient: components["schemas"]["CatalogRef"];
+      /** @enum {string} */
+      measureUnit: "KG" | "G" | "L" | "ML" | "UN";
+      quantity: number;
+      ingredientActive: boolean;
+    };
+    VariantResponse: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** Format: int64 */
+      priceCents: number;
+      recipe: components["schemas"]["RecipeItemResponse"][];
+    };
+    OrderItemRequest: {
+      /** Format: uuid */
+      variantId: string;
+      /** Format: int32 */
+      quantity: number;
+    };
+    UpdateOrderRequest: {
+      notes?: string;
+      items: components["schemas"]["OrderItemRequest"][];
+    };
+    OrderItemResponse: {
+      /** Format: uuid */
+      variantId: string;
+      productName: string;
+      variantName: string;
+      /** Format: int32 */
+      quantity: number;
+      /** Format: int64 */
+      unitPriceCents: number;
+      /** Format: int64 */
+      subtotalCents: number;
+    };
+    OrderResponse: {
+      /** Format: uuid */
+      id: string;
+      unit: components["schemas"]["UnitSummary"];
+      /** @enum {string} */
+      status: "PENDING" | "IN_PREPARATION" | "COMPLETED" | "CANCELED";
+      notes: string | null;
+      items: components["schemas"]["OrderItemResponse"][];
+      /** Format: int64 */
+      totalCents: number;
+      createdBy: components["schemas"]["UserSummary"];
+      /** Format: date-time */
+      createdAt: string;
+      startedBy: components["schemas"]["UserSummary"] | null;
+      /** Format: date-time */
+      startedAt: string | null;
+      closedBy: components["schemas"]["UserSummary"] | null;
+      /** Format: date-time */
+      closedAt: string | null;
+      cancelReason: string | null;
+      /** @enum {string|null} */
+      canceledStock: "RETURN" | "DISCARD" | null;
+    };
     ChangePasswordRequest: {
       currentPassword: string;
       newPassword: string;
@@ -811,6 +1040,7 @@ export interface components {
       type:
         | "PURCHASE"
         | "ORDER_CONSUMPTION"
+        | "ORDER_REVERSAL"
         | "WASTE"
         | "SPOILAGE"
         | "ADJUSTMENT"
@@ -830,6 +1060,8 @@ export interface components {
       /** Format: uuid */
       transferId: string | null;
       counterpartUnit: components["schemas"]["UnitSummary"] | null;
+      /** Format: uuid */
+      orderId: string | null;
     };
     LossRequest: {
       /** Format: uuid */
@@ -838,6 +1070,7 @@ export interface components {
       type:
         | "PURCHASE"
         | "ORDER_CONSUMPTION"
+        | "ORDER_REVERSAL"
         | "WASTE"
         | "SPOILAGE"
         | "ADJUSTMENT"
@@ -859,6 +1092,17 @@ export interface components {
       supplierId: string;
       notes?: string;
       items: components["schemas"]["PurchaseItemRequest"][];
+    };
+    CreateOrderRequest: {
+      /** Format: uuid */
+      unitId: string;
+      notes?: string;
+      items: components["schemas"]["OrderItemRequest"][];
+    };
+    CancelOrderRequest: {
+      reason?: string;
+      /** @enum {string} */
+      stock?: "RETURN" | "DISCARD";
     };
     LoginRequest: {
       email: string;
@@ -932,6 +1176,28 @@ export interface components {
     };
     PageResponsePurchaseResponse: {
       content: components["schemas"]["PurchaseResponse"][];
+      /** Format: int32 */
+      page: number;
+      /** Format: int32 */
+      size: number;
+      /** Format: int64 */
+      totalElements: number;
+      /** Format: int32 */
+      totalPages: number;
+    };
+    PageResponseProductResponse: {
+      content: components["schemas"]["ProductResponse"][];
+      /** Format: int32 */
+      page: number;
+      /** Format: int32 */
+      size: number;
+      /** Format: int64 */
+      totalElements: number;
+      /** Format: int32 */
+      totalPages: number;
+    };
+    PageResponseOrderResponse: {
+      content: components["schemas"]["OrderResponse"][];
       /** Format: int32 */
       page: number;
       /** Format: int32 */
@@ -1226,6 +1492,102 @@ export interface operations {
       };
     };
   };
+  get_4: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ProductResponse"];
+        };
+      };
+    };
+  };
+  update_4: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProductRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ProductResponse"];
+        };
+      };
+    };
+  };
+  get_5: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["OrderResponse"];
+        };
+      };
+    };
+  };
+  update_5: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateOrderRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["OrderResponse"];
+        };
+      };
+    };
+  };
   changePassword: {
     parameters: {
       query?: never;
@@ -1248,7 +1610,7 @@ export interface operations {
       };
     };
   };
-  get_4: {
+  get_6: {
     parameters: {
       query?: never;
       header?: never;
@@ -1270,7 +1632,7 @@ export interface operations {
       };
     };
   };
-  update_4: {
+  update_6: {
     parameters: {
       query?: never;
       header?: never;
@@ -1296,7 +1658,7 @@ export interface operations {
       };
     };
   };
-  get_5: {
+  get_7: {
     parameters: {
       query?: never;
       header?: never;
@@ -1318,7 +1680,7 @@ export interface operations {
       };
     };
   };
-  update_5: {
+  update_7: {
     parameters: {
       query?: never;
       header?: never;
@@ -1816,6 +2178,226 @@ export interface operations {
       query?: {
         search?: string;
         active?: boolean;
+        /** @description Zero-based page index (0..N) */
+        page?: number;
+        /** @description The size of the page to be returned */
+        size?: number;
+        /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+        sort?: string[];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["PageResponseProductResponse"];
+        };
+      };
+    };
+  };
+  create_4: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProductRequest"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ProductResponse"];
+        };
+      };
+    };
+  };
+  deactivate_3: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ProductResponse"];
+        };
+      };
+    };
+  };
+  activate_3: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ProductResponse"];
+        };
+      };
+    };
+  };
+  list_5: {
+    parameters: {
+      query?: {
+        unitId?: string;
+        status?: "PENDING" | "IN_PREPARATION" | "COMPLETED" | "CANCELED";
+        /** @description Zero-based page index (0..N) */
+        page?: number;
+        /** @description The size of the page to be returned */
+        size?: number;
+        /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+        sort?: string[];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["PageResponseOrderResponse"];
+        };
+      };
+    };
+  };
+  create_5: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateOrderRequest"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["OrderResponse"];
+        };
+      };
+    };
+  };
+  start: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["OrderResponse"];
+        };
+      };
+    };
+  };
+  complete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["OrderResponse"];
+        };
+      };
+    };
+  };
+  cancel_1: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CancelOrderRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["OrderResponse"];
+        };
+      };
+    };
+  };
+  list_6: {
+    parameters: {
+      query?: {
+        search?: string;
+        active?: boolean;
         categoryId?: string;
         /** @description Zero-based page index (0..N) */
         page?: number;
@@ -1841,7 +2423,7 @@ export interface operations {
       };
     };
   };
-  create_4: {
+  create_6: {
     parameters: {
       query?: never;
       header?: never;
@@ -1865,7 +2447,7 @@ export interface operations {
       };
     };
   };
-  deactivate_3: {
+  deactivate_4: {
     parameters: {
       query?: never;
       header?: never;
@@ -1887,7 +2469,7 @@ export interface operations {
       };
     };
   };
-  activate_3: {
+  activate_4: {
     parameters: {
       query?: never;
       header?: never;
@@ -1909,7 +2491,7 @@ export interface operations {
       };
     };
   };
-  list_5: {
+  list_7: {
     parameters: {
       query?: {
         search?: string;
@@ -1938,7 +2520,7 @@ export interface operations {
       };
     };
   };
-  create_5: {
+  create_7: {
     parameters: {
       query?: never;
       header?: never;
@@ -1962,7 +2544,7 @@ export interface operations {
       };
     };
   };
-  deactivate_4: {
+  deactivate_5: {
     parameters: {
       query?: never;
       header?: never;
@@ -1984,7 +2566,7 @@ export interface operations {
       };
     };
   };
-  activate_4: {
+  activate_5: {
     parameters: {
       query?: never;
       header?: never;
@@ -2070,7 +2652,7 @@ export interface operations {
       };
     };
   };
-  list_6: {
+  list_8: {
     parameters: {
       query?: {
         search?: string;
@@ -2102,18 +2684,20 @@ export interface operations {
       };
     };
   };
-  list_7: {
+  list_9: {
     parameters: {
       query?: {
         ingredientId?: string;
         type?:
           | "PURCHASE"
           | "ORDER_CONSUMPTION"
+          | "ORDER_REVERSAL"
           | "WASTE"
           | "SPOILAGE"
           | "ADJUSTMENT"
           | "TRANSFER_OUT"
           | "TRANSFER_IN";
+        orderId?: string;
         from?: string;
         to?: string;
         /** @description Zero-based page index (0..N) */
@@ -2169,7 +2753,7 @@ export interface operations {
       };
     };
   };
-  list_8: {
+  list_10: {
     parameters: {
       query?: never;
       header?: never;

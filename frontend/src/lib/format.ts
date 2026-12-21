@@ -61,3 +61,12 @@ export function parseMoneyToCents(text: string): number {
   }
   return Math.round(value * 100);
 }
+
+/**
+ * Código curto de um id para a pessoa falar e procurar ("pedido 3f9a1c2e"). Os 8
+ * primeiros caracteres de um UUID quase nunca se repetem numa loja; o id inteiro
+ * continua sendo o que a API usa.
+ */
+export function shortId(id: string): string {
+  return id.slice(0, 8);
+}
