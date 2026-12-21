@@ -56,7 +56,7 @@ ProblemDetail com status 404 e code USER_NOT_FOUND
 | `InvalidDataException` | 400 | Dado que fere uma regra do domínio | `INVALID_CNPJ`, `USER_UNITS_REQUIRED` |
 | `NotFoundException` | 404 | Não existe, ou está fora do alcance de quem pediu | `UNIT_NOT_FOUND` |
 | `ConflictException` | 409 | Repete algo que já existe | `UNIT_NAME_TAKEN`, `USER_EMAIL_TAKEN` |
-| `BusinessRuleException` | 422 | Dados certos, mas a operação não é permitida | `CANNOT_CHANGE_OWN_ACCESS` |
+| `BusinessRuleException` | 422 | Dados certos, mas a operação não é permitida | `CANNOT_CHANGE_OWN_ACCESS`, `INSUFFICIENT_STOCK`, `PURCHASE_NOT_PENDING` |
 | do módulo | varia | `InvalidCredentialsException` (401) etc. | `INVALID_CREDENTIALS` |
 
 - `GlobalExceptionHandler` estende `ResponseEntityExceptionHandler`, que já transforma os erros do próprio Spring (JSON malformado, método HTTP errado) em ProblemDetail. Ele acrescenta:

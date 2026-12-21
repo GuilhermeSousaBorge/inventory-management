@@ -82,6 +82,23 @@ Uma feature nova de cadastro precisa só de: `api.ts` (tipos gerados + `resource
 
 **Seletores nativos:** `NativeSelect` usa o `<select>` do navegador, acessível e compatível com o react-hook-form sem adaptação.
 
+## Telas de estoque e compras
+
+Estoque, movimentações e compras não são cadastros (não têm desativar), então usam as tabelas do shadcn direto, com estas peças a mais:
+
+| Peça | Onde | Faz |
+| --- | --- | --- |
+| `useSelectedUnit`, `UnitSelect` | `features/units/` | Unidade escolhida no topo da tela; lembra a última no `sessionStorage` |
+| `QuantityFields` | `features/stock/components/` | Quantidade + medida, só com medidas da mesma grandeza do ingrediente |
+| `StockActionDialog` | `features/stock/components/` | Os formulários de mínimo, perda, ajuste e transferência de uma linha |
+| `useStockMutation` | `features/stock/hooks.ts` | Toda operação de estoque invalida as telas de estoque e de histórico |
+| `ConfirmDialog` | `components/resource/` | Confirmação antes de receber ou cancelar uma compra |
+| `parseDecimal`, `parseMoneyToCents`, `formatQuantity`, `formatMoney` | `lib/format.ts` | Números em pt-BR nos dois sentidos |
+
+**Números digitados:** os campos de quantidade e de valor são texto, para aceitar vírgula ("1,5", "112,50"). Viram número só no envio. Dinheiro vai em centavos inteiros: `Math.round(12.9 * 100)`, porque `12.9 * 100` em JavaScript dá `1290.0000000000002`.
+
+**Itens da compra:** `useFieldArray` do react-hook-form controla a lista dinâmica de itens. O total aparece somando os campos com `form.watch("items")`.
+
 ## Formulários
 
 `react-hook-form` controla os campos; `zod` define as regras (`schemas.ts`); `zodResolver` liga os dois. O tipo do formulário sai do schema (`z.infer<typeof loginSchema>`), então regra e tipo nunca ficam diferentes.

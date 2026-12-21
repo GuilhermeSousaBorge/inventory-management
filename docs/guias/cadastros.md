@@ -1,6 +1,6 @@
 # Cadastros do catálogo
 
-Categorias, fornecedores e ingredientes formam o **catálogo**, que é um só para a pizzaria inteira (opção A do domínio): o que o gerente cadastra vale para todas as unidades. O que muda por unidade (saldo e estoque mínimo) chega na F2.
+Categorias, fornecedores e ingredientes formam o **catálogo**, que é um só para a pizzaria inteira (opção A do domínio): o que o gerente cadastra vale para todas as unidades. O que muda por unidade (saldo e estoque mínimo) está em [estoque-e-compras.md](estoque-e-compras.md).
 
 ## Quem pode
 
@@ -15,7 +15,7 @@ Nos controllers: `@PreAuthorize(CatalogAccess.CAN_EDIT)`, uma constante com `has
 
 Não existe `DELETE`. Cada cadastro tem `active` e as rotas `POST /{id}/deactivate` e `/activate`.
 
-- A F2 vai ligar movimentações a ingredientes; apagar um ingrediente quebraria o histórico.
+- Movimentações e compras apontam para ingredientes e fornecedores; apagar um deles quebraria o histórico.
 - Item inativo não pode ser escolhido em algo novo (`requireActive()` nos services), mas continua onde já foi usado.
 - Ao editar um ingrediente, manter a categoria ou o fornecedor atual é permitido mesmo que tenham sido desativados. Se não fosse, nenhum ingrediente antigo poderia ter o nome corrigido.
 
@@ -52,7 +52,7 @@ Quantity.of("1", KG).convertTo(L);                   // erro INCOMPATIBLE_UNITS
 
 - Usa `BigDecimal`, nunca `double`: `0.1 + 0.2` em `double` dá `0.30000000000000004`, e estoque não pode acumular erro.
 - Guarda 3 casas (`setScale(3, HALF_UP)`): 0,001 kg é 1 g.
-- A partir da F2 o banco grava sempre na medida base (`toBase()`): somas e relatórios nunca convertem.
+- O estoque grava sempre na medida base (`toBase()`): somas e relatórios nunca convertem. Quem converte para os outros módulos é o `IngredientSummary` (`toBase` e `fromBase`).
 
 O ingrediente guarda a medida em que aparece na tela. Ela só muda dentro da mesma grandeza (kg para g): trocar kg por L faria o saldo gravado em gramas ser lido como mililitros.
 

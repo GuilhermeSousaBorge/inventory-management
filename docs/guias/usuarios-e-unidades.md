@@ -50,7 +50,7 @@ O `UnitService` usa isso para:
 - `list()`: o admin recebe todas; os demais recebem só as suas, e só as ativas.
 - `get()` e `requireAccess()`: unidade fora do alcance responde **404**, não 403. Assim ninguém descobre ids de lojas alheias tentando.
 
-A partir da F2, todo service de estoque, compra e pedido chama `unitService.requireAccess(user, unitId)` antes de qualquer coisa. Esse é o ponto único que garante o escopo.
+Todo service de estoque, compra e pedido chama `unitService.requireAccess(user, unitId)` antes de mudar qualquer coisa (unidade no alcance e ativa), e `requireVisible` antes de ler (o admin também lê unidades desativadas). Esse é o ponto único que garante o escopo.
 
 ## Gestão de usuários
 
