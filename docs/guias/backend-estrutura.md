@@ -44,7 +44,9 @@ br.com.easyinventory
 │   ├── api/       PageResponse, SearchPattern, configuração do OpenAPI
 │   ├── domain/    tipos de valor (Email, Cnpj, MeasureUnit, Quantity, Money), Texts e conversores
 │   ├── error/     exceções de negócio e o tratador global de erros
-│   └── security/  Role e CurrentUser (quem está chamando)
+│   ├── security/  Role e CurrentUser (quem está chamando)
+│   ├── audit/     AuditEvent e os enums que todo módulo publica para a auditoria (F4)
+│   └── time/      Clock com o fuso da pizzaria e o período em dias (DateRange) (F4)
 ├── auth/                           login, sessão, CSRF, segurança, CurrentUser a cada requisição
 ├── users/                          entidade User, vínculo com unidades, gestão, /api/me
 ├── units/                          unidades e o escopo por unidade
@@ -52,10 +54,13 @@ br.com.easyinventory
 ├── stock/                          saldos, movimentações, baixa e estorno de pedidos (F2, F3)
 ├── purchases/                      compras e recebimento (F2)
 ├── menu/                           produtos, variações e fichas técnicas (F3)
-└── orders/                         pedidos e o ciclo deles (F3)
+├── orders/                         pedidos e o ciclo deles (F3)
+├── alerts/                         alerta de estoque baixo, calculado na hora (F4)
+├── reports/                        relatórios de consumo, perdas e vendas (F4)
+└── audit/                          auditoria: grava os AuditEvent e consulta (F4)
 ```
 
-Quem depende de quem: `auth → users → units`; `stock → catalog, units, users`; `purchases → stock, catalog, units, users`; `menu → catalog`; `orders → menu, stock, units, users`; e todos de `shared`. O `catalog` só depende de `shared`. Nenhuma seta volta: o `stock` não conhece compras nem pedidos, só recebe deles ids e quantidades (`PurchaseEntry`, `OrderEntry`).
+Quem depende de quem: `auth → users → units`; `stock → catalog, units, users`; `purchases → stock, catalog, units, users`; `menu → catalog`; `orders → menu, stock, units, users`; `alerts → stock, units`; `reports → stock, purchases, orders, catalog, units`; `audit → users, units`; e todos de `shared`. Ninguém depende de `audit`: os módulos publicam um `AuditEvent` (em `shared`) e o `audit` escuta. O `catalog` só depende de `shared`. Nenhuma seta volta: o `stock` não conhece compras nem pedidos, só recebe deles ids e quantidades (`PurchaseEntry`, `OrderEntry`).
 
 Cada módulo novo segue o mesmo formato: `XController`, `XService`, `X` (entidade), `XRepository`, `XRequest`/`XResponse` e as exceções do módulo. Um módulo só chama outro pelo Service público dele.
 

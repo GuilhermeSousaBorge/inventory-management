@@ -7,8 +7,8 @@ Cada fase entrega backend, telas, testes e documentação juntos, num ou mais PR
 | F0 | Fundação: limpeza e `legacy/`, documentação e ADRs, Compose enxuto, CI, autenticação por cookie com três perfis, esqueleto do frontend com login | RF07 (parte) | Concluída |
 | F1 | Unidades e vínculo de usuários; gestão de usuários; cadastros de categorias, fornecedores e ingredientes; tipo `Quantity` | RF01, RF07 | Concluída |
 | F2 | Saldos por unidade, estoque mínimo, movimentações (entrada, perda, ajuste, transferência) e compras com recebimento | RF02 | Concluída |
-| F3 | Cardápio com variações e ficha técnica; pedidos e baixa automática | RF04, RF05 | Em revisão |
-| F4 | Alerta de estoque baixo, relatórios (consumo, perdas, vendas), auditoria. Remove `legacy/` | RF03, RF06 | A planejar |
+| F3 | Cardápio com variações e ficha técnica; pedidos e baixa automática | RF04, RF05 | Concluída |
+| F4 | Alerta de estoque baixo, relatórios (consumo, perdas, vendas), auditoria. Remove `legacy/` | RF03, RF06 | Em revisão |
 | F5 | Previsão de compras e notificação externa (e-mail/WhatsApp) | RF08 | A planejar |
 
 ## Requisitos originais
@@ -66,3 +66,15 @@ Cada fase entrega backend, telas, testes e documentação juntos, num ou mais PR
 - Frontend: telas de Cardápio e Pedidos; selo de ajuste no Estoque; estorno e código do pedido nas Movimentações.
 - Correção de teste: `UnitControllerTest` não apaga mais todas as unidades (quebrava quando os testes de concorrência commitavam dados antes dele).
 - RF04 e RF05 completos; RF02 completo (a saída por pedido chegou).
+
+## F4: o que foi entregue
+
+- `legacy/` saiu do repositório (fica no histórico do git), com as menções no README, no `AGENTS.md` e no `.gitignore`.
+- Backend: módulos `alerts`, `reports` e `audit`; `shared.audit` (`AuditEvent`) e `shared.time` (`Clock` com o fuso da pizzaria e `DateRange`); migração V5 com `audit_log` e índices parciais para os relatórios.
+- Alerta de estoque calculado na hora: abaixo do mínimo e saldo negativo, nas unidades de cada um, com contador (ADR 014).
+- Relatórios de consumo (baixas menos estornos), perdas (desperdício e descarte separados) e vendas (pedidos concluídos, faturamento, ticket médio, ranking), com custo médio ponderado das compras recebidas.
+- Auditoria por evento do Spring, na mesma transação: cadastros, unidades, usuários, senhas (sem a senha), cardápio, compras, estoque mínimo e login certo e recusado. Só o que mudou, com antes e depois.
+- Frontend: painel de alertas no Início, contador no menu Estoque, telas de Relatórios e Auditoria, filtro de período nas Movimentações.
+- `OpenApiConfig`: os sufixos `*Report`, `*Line` e `*Change` também saem com campos obrigatórios.
+- Correção de teste: `AuthRefreshTest` apaga a auditoria antes dos usuários (chave estrangeira nova).
+- RF03 e RF06 completos.

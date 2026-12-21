@@ -1,6 +1,8 @@
 package br.com.easyinventory.orders;
 
 import java.math.BigDecimal;
+import java.time.ZonedDateTime;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +21,9 @@ import br.com.easyinventory.menu.ProductService;
 import br.com.easyinventory.menu.VariantSummary;
 import br.com.easyinventory.orders.Order.ItemData;
 import br.com.easyinventory.orders.Order.OrderData;
+import br.com.easyinventory.orders.OrderRepository.VariantTotals;
 import br.com.easyinventory.orders.OrderResponse.Names;
+import br.com.easyinventory.orders.SalesTotals.VariantSales;
 import br.com.easyinventory.shared.api.PageResponse;
 import br.com.easyinventory.shared.error.InvalidDataException;
 import br.com.easyinventory.shared.error.NotFoundException;
@@ -121,6 +125,28 @@ public class OrderService {
             stockService.reverseOrder(order.getId(), user.id(), order.getCanceledStock(), order.getCancelReason());
         }
         return toResponse(order);
+    }
+
+    // ---------- usado pelo módulo reports ----------
+
+    /**
+     * Vendas dos pedidos concluídos no período [from, to), com o nome de cada variação. O
+     * nome vem do cardápio atual (ProductService.variants): variação renomeada aparece com
+     * o nome novo, mas o valor vendido é sempre o do momento da venda.
+     */
+    @Transactional(readOnly = true)
+    public SalesTotals sales(Collection<UUID> unitIds, ZonedDateTime from, ZonedDateTime to) {
+        if (unitIds.isEmpty()) {
+            return new SalesTotals(0, List.of());
+        }
+        List<VariantTotals> totals = orderRepository.salesByVariant(unitIds, from, to);
+        Map<UUID, VariantSummary> names = productService.variants(totals.stream().map(VariantTotals::getVariantId)
+                .collect(Collectors.toSet()));
+        List<VariantSales> variants = totals.stream()
+                .map(row -> new VariantSales(row.getVariantId(), names.get(row.getVariantId()).productName(),
+                        names.get(row.getVariantId()).name(), row.getQuantity(), row.getRevenueCents()))
+                .toList();
+        return new SalesTotals(orderRepository.countCompleted(unitIds, from, to), variants);
     }
 
     // ---------- apoio ----------

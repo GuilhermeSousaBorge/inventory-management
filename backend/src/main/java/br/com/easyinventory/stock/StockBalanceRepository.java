@@ -1,5 +1,6 @@
 package br.com.easyinventory.stock;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -87,4 +88,51 @@ public interface StockBalanceRepository extends JpaRepository<StockBalance, UUID
             where i.id = :ingredientId
             """)
     Optional<StockRow> findRow(@Param("unitId") UUID unitId, @Param("ingredientId") UUID ingredientId);
+
+    /**
+     * Alertas de estoque (F4) das unidades informadas: saldo negativo ("precisa de ajuste")
+     * ou abaixo do mínimo. Calculado na hora a partir dos saldos, sem tabela de alertas:
+     * o alerta some sozinho quando o saldo volta ao normal.
+     *
+     * Regras:
+     *   - negativo entra sempre, mesmo com o ingrediente desativado (alguém precisa contar);
+     *   - abaixo do mínimo só para ingrediente ativo (desativado não se repõe), e só onde
+     *     há mínimo (b.quantity < null é null no SQL, ou seja, falso);
+     *   - os negativos vêm primeiro (são os mais urgentes), depois por nome.
+     *
+     * Lê ingredients, como searchStock, pelo mesmo motivo: ordenar por nome e paginar no
+     * banco.
+     */
+    @Query(value = """
+            select new br.com.easyinventory.stock.StockAlertRow(b.unitId, i.id, i.name, i.measureUnit,
+                   b.quantity, b.minimumQuantity)
+            from StockBalance b
+            join Ingredient i on i.id = b.ingredientId
+            where b.unitId in :unitIds
+              and (b.quantity < 0 or (i.active = true and b.quantity < b.minimumQuantity))
+            order by case when b.quantity < 0 then 0 else 1 end, i.name, b.unitId
+            """, countQuery = """
+            select count(b)
+            from StockBalance b
+            join Ingredient i on i.id = b.ingredientId
+            where b.unitId in :unitIds
+              and (b.quantity < 0 or (i.active = true and b.quantity < b.minimumQuantity))
+            """)
+    Page<StockAlertRow> findAlerts(@Param("unitIds") Collection<UUID> unitIds, Pageable pageable);
+
+    /** Quantos saldos negativos há nas unidades (o contador do menu). */
+    @Query("select count(b) from StockBalance b where b.unitId in :unitIds and b.quantity < 0")
+    long countNegative(@Param("unitIds") Collection<UUID> unitIds);
+
+    /** Quantos estão abaixo do mínimo sem estar negativos (mesmas regras de findAlerts). */
+    @Query("""
+            select count(b)
+            from StockBalance b
+            join Ingredient i on i.id = b.ingredientId
+            where b.unitId in :unitIds
+              and b.quantity >= 0
+              and i.active = true
+              and b.quantity < b.minimumQuantity
+            """)
+    long countBelowMinimum(@Param("unitIds") Collection<UUID> unitIds);
 }

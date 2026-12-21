@@ -40,4 +40,12 @@ public interface UnitRepository extends JpaRepository<Unit, UUID> {
             @Param("active") Boolean active, Pageable pageable);
 
     List<Unit> findAllByIdIn(Collection<UUID> ids);
+
+    /** Ids das unidades ativas (alerta de estoque do admin, que enxerga todas). */
+    @Query("select u.id from Unit u where u.active = true")
+    List<UUID> findActiveIds();
+
+    /** Ids de todas as unidades, ativas ou não (relatórios do admin, que consultam o histórico). */
+    @Query("select u.id from Unit u")
+    List<UUID> findAllIds();
 }

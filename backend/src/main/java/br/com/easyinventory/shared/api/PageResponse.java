@@ -20,4 +20,12 @@ public record PageResponse<T>(List<T> content, int page, int size, long totalEle
     public static <E, T> PageResponse<T> from(Page<E> page, Function<E, T> mapper) {
         return from(page.map(mapper));
     }
+
+    /**
+     * Converte o conteúdo mantendo a paginação. Útil quando a página vem pronta de outro
+     * módulo (o alerts recebe a página do stock e acrescenta os nomes das unidades).
+     */
+    public <R> PageResponse<R> map(Function<T, R> mapper) {
+        return new PageResponse<>(content.stream().map(mapper).toList(), page, size, totalElements, totalPages);
+    }
 }

@@ -13,4 +13,8 @@ export const can = {
   operateStock: (role: Role) => role === "ADMIN" || role === "MANAGER",
   /** Compras: o atendente nem vê. */
   managePurchases: (role: Role) => role === "ADMIN" || role === "MANAGER",
+  /** Relatórios de consumo, perdas e vendas (F4). */
+  viewReports: (role: Role) => role === "ADMIN" || role === "MANAGER",
+  /** Auditoria: só o dono (F4). */
+  viewAudit: (role: Role) => role === "ADMIN",
 };

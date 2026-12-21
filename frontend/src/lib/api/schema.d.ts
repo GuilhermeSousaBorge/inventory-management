@@ -724,6 +724,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/reports/sales": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["sales"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/reports/losses": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["losses"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/reports/consumption": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["consumption"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/measure-units": {
     parameters: {
       query?: never;
@@ -764,6 +812,54 @@ export interface paths {
       cookie?: never;
     };
     get: operations["csrf"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/audit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["list_11"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/alerts/stock": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["list_12"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/alerts/stock/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["summary"];
     put?: never;
     post?: never;
     delete?: never;
@@ -1174,6 +1270,73 @@ export interface components {
       /** Format: int32 */
       totalPages: number;
     };
+    SalesLine: {
+      /** Format: uuid */
+      variantId: string;
+      productName: string;
+      variantName: string;
+      /** Format: int64 */
+      quantity: number;
+      /** Format: int64 */
+      revenueCents: number;
+    };
+    SalesReport: {
+      /** Format: date */
+      from: string;
+      /** Format: date */
+      to: string;
+      unit: components["schemas"]["UnitSummary"] | null;
+      /** Format: int64 */
+      completedOrders: number;
+      /** Format: int64 */
+      revenueCents: number;
+      /** Format: int64 */
+      averageTicketCents: number;
+      lines: components["schemas"]["SalesLine"][];
+    };
+    LossLine: {
+      ingredient: components["schemas"]["CatalogRef"];
+      /** @enum {string} */
+      measureUnit: "KG" | "G" | "L" | "ML" | "UN";
+      wasteQuantity: number;
+      spoilageQuantity: number;
+      /** Format: int64 */
+      wasteCostCents: number | null;
+      /** Format: int64 */
+      spoilageCostCents: number | null;
+    };
+    LossReport: {
+      /** Format: date */
+      from: string;
+      /** Format: date */
+      to: string;
+      unit: components["schemas"]["UnitSummary"] | null;
+      /** Format: int64 */
+      wasteCostCents: number;
+      /** Format: int64 */
+      spoilageCostCents: number;
+      missingCost: boolean;
+      lines: components["schemas"]["LossLine"][];
+    };
+    ConsumptionLine: {
+      ingredient: components["schemas"]["CatalogRef"];
+      /** @enum {string} */
+      measureUnit: "KG" | "G" | "L" | "ML" | "UN";
+      quantity: number;
+      /** Format: int64 */
+      costCents: number | null;
+    };
+    ConsumptionReport: {
+      /** Format: date */
+      from: string;
+      /** Format: date */
+      to: string;
+      unit: components["schemas"]["UnitSummary"] | null;
+      /** Format: int64 */
+      totalCostCents: number;
+      missingCost: boolean;
+      lines: components["schemas"]["ConsumptionLine"][];
+    };
     PageResponsePurchaseResponse: {
       content: components["schemas"]["PurchaseResponse"][];
       /** Format: int32 */
@@ -1239,6 +1402,89 @@ export interface components {
       totalElements: number;
       /** Format: int32 */
       totalPages: number;
+    };
+    AuditChange: {
+      before: components["schemas"]["JsonNode"] | null;
+      after: components["schemas"]["JsonNode"] | null;
+    };
+    AuditEntryResponse: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      occurredAt: string;
+      user: components["schemas"]["UserSummary"] | null;
+      /** @enum {string} */
+      action:
+        | "CREATED"
+        | "UPDATED"
+        | "DEACTIVATED"
+        | "ACTIVATED"
+        | "PASSWORD_RESET"
+        | "PASSWORD_CHANGED"
+        | "RECEIVED"
+        | "CANCELED"
+        | "MINIMUM_CHANGED"
+        | "LOGIN_SUCCEEDED"
+        | "LOGIN_FAILED";
+      /** @enum {string} */
+      entityType:
+        | "UNIT"
+        | "USER"
+        | "CATEGORY"
+        | "SUPPLIER"
+        | "INGREDIENT"
+        | "PRODUCT"
+        | "PURCHASE"
+        | "STOCK_MINIMUM"
+        | "SESSION";
+      /** Format: uuid */
+      entityId: string | null;
+      unit: components["schemas"]["UnitSummary"] | null;
+      label: string | null;
+      changes: {
+        [key: string]: components["schemas"]["AuditChange"];
+      };
+    };
+    JsonNode: unknown;
+    PageResponseAuditEntryResponse: {
+      content: components["schemas"]["AuditEntryResponse"][];
+      /** Format: int32 */
+      page: number;
+      /** Format: int32 */
+      size: number;
+      /** Format: int64 */
+      totalElements: number;
+      /** Format: int32 */
+      totalPages: number;
+    };
+    PageResponseStockAlertResponse: {
+      content: components["schemas"]["StockAlertResponse"][];
+      /** Format: int32 */
+      page: number;
+      /** Format: int32 */
+      size: number;
+      /** Format: int64 */
+      totalElements: number;
+      /** Format: int32 */
+      totalPages: number;
+    };
+    StockAlertResponse: {
+      unit: components["schemas"]["UnitSummary"];
+      ingredient: components["schemas"]["CatalogRef"];
+      /** @enum {string} */
+      measureUnit: "KG" | "G" | "L" | "ML" | "UN";
+      quantity: number;
+      minimumQuantity: number | null;
+      /** @enum {string} */
+      kind: "BELOW_MINIMUM" | "NEEDS_ADJUSTMENT";
+    };
+    StockAlertSummary: {
+      /** Format: int64 */
+      belowMinimum: number;
+      /** Format: int64 */
+      needsAdjustment: number;
+      /** Format: int64 */
+      total: number;
     };
   };
   responses: never;
@@ -2753,6 +2999,78 @@ export interface operations {
       };
     };
   };
+  sales: {
+    parameters: {
+      query?: {
+        unitId?: string;
+        from?: string;
+        to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["SalesReport"];
+        };
+      };
+    };
+  };
+  losses: {
+    parameters: {
+      query?: {
+        unitId?: string;
+        from?: string;
+        to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["LossReport"];
+        };
+      };
+    };
+  };
+  consumption: {
+    parameters: {
+      query?: {
+        unitId?: string;
+        from?: string;
+        to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["ConsumptionReport"];
+        };
+      };
+    };
+  };
   list_10: {
     parameters: {
       query?: never;
@@ -2808,6 +3126,109 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  list_11: {
+    parameters: {
+      query?: {
+        userId?: string;
+        entityType?:
+          | "UNIT"
+          | "USER"
+          | "CATEGORY"
+          | "SUPPLIER"
+          | "INGREDIENT"
+          | "PRODUCT"
+          | "PURCHASE"
+          | "STOCK_MINIMUM"
+          | "SESSION";
+        entityId?: string;
+        action?:
+          | "CREATED"
+          | "UPDATED"
+          | "DEACTIVATED"
+          | "ACTIVATED"
+          | "PASSWORD_RESET"
+          | "PASSWORD_CHANGED"
+          | "RECEIVED"
+          | "CANCELED"
+          | "MINIMUM_CHANGED"
+          | "LOGIN_SUCCEEDED"
+          | "LOGIN_FAILED";
+        from?: string;
+        to?: string;
+        /** @description Zero-based page index (0..N) */
+        page?: number;
+        /** @description The size of the page to be returned */
+        size?: number;
+        /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+        sort?: string[];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["PageResponseAuditEntryResponse"];
+        };
+      };
+    };
+  };
+  list_12: {
+    parameters: {
+      query?: {
+        unitId?: string;
+        /** @description Zero-based page index (0..N) */
+        page?: number;
+        /** @description The size of the page to be returned */
+        size?: number;
+        /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
+        sort?: string[];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["PageResponseStockAlertResponse"];
+        };
+      };
+    };
+  };
+  summary: {
+    parameters: {
+      query?: {
+        unitId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["StockAlertSummary"];
+        };
       };
     };
   };

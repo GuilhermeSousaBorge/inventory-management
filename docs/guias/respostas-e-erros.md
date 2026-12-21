@@ -66,6 +66,8 @@ ProblemDetail com status 404 e code USER_NOT_FOUND
   - `DataIntegrityViolationException` (o índice único do banco barrou uma corrida entre duas requisições iguais) → 409 `CONFLICT`;
   - `?sort=` com campo inexistente → 400 `INVALID_SORT`.
 
+- Período de relatório ou auditoria com início depois do fim, ou com mais de 366 dias → 400 `INVALID_PERIOD` (`DateRange`).
+
 **403 ou 404?** Perfil sem permissão para a rota recebe 403 (ele sabe que a tela existe). Já um recurso de outra unidade responde 404, para não revelar que aquele id existe.
 
 **Por que assim:** o service só lança a exceção certa e não sabe nada de HTTP. O formato da resposta é decidido num lugar só.
@@ -82,7 +84,7 @@ cd frontend && npm run api:types   # precisa do backend rodando
 
 Isso escreve `frontend/src/lib/api/schema.d.ts`. No código, `Schema<"UserResponse">` dá o tipo exato do DTO. Se o backend mudar um campo, o `tsc` acusa onde o front quebrou.
 
-`OpenApiConfig` marca como obrigatórios todos os campos dos DTOs de saída (`*Response`, `PageResponse*` e as referências curtas `*Summary` e `*Ref`). Sem isso, o springdoc publicaria todo campo como opcional e o TypeScript obrigaria a checar `undefined` em tudo.
+`OpenApiConfig` marca como obrigatórios todos os campos dos DTOs de saída (`*Response`, `PageResponse*`, as referências curtas `*Summary` e `*Ref` e, desde a F4, os relatórios `*Report`, as linhas deles `*Line` e as mudanças da auditoria `*Change`). Um DTO de saída com outro sufixo chega ao TypeScript com tudo opcional; foi o que aconteceu com os relatórios até o sufixo entrar na lista. Sem isso, o springdoc publicaria todo campo como opcional e o TypeScript obrigaria a checar `undefined` em tudo.
 
 "Obrigatório" quer dizer que a chave sempre vem, não que nunca é `null`. Um campo que pode vir vazio, como o endereço da unidade, leva `@Schema(nullable = true)` no record:
 

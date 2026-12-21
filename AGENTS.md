@@ -33,6 +33,4 @@ cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 
 ## Não faça
 
-- Não altere nada em `legacy/` (é só referência).
 - Não versione `.env`, segredos ou arquivos de IDE.
-- Não copie código do legado sem revisar contra as regras acima.

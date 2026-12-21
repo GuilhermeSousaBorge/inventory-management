@@ -1,6 +1,8 @@
 package br.com.easyinventory.orders;
 
+import java.time.ZonedDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -44,4 +46,48 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from CustomerOrder o where o.id = :id")
     Optional<Order> findForUpdate(@Param("id") UUID id);
+
+    /**
+     * Pedidos concluídos nas unidades, pela data de conclusão (closed_at), no período
+     * [from, to). Usa o índice parcial orders_completed_idx (V5).
+     */
+    @Query("""
+            select count(o) from CustomerOrder o
+            where o.status = br.com.easyinventory.orders.OrderStatus.COMPLETED
+              and o.unitId in :unitIds
+              and o.closedAt >= :from
+              and o.closedAt < :to
+            """)
+    long countCompleted(@Param("unitIds") Collection<UUID> unitIds, @Param("from") ZonedDateTime from,
+            @Param("to") ZonedDateTime to);
+
+    /**
+     * O que cada variação vendeu nos pedidos concluídos do período. SQL nativo pelo mesmo
+     * motivo de PurchaseRepository.costTotals: unit_price_cents é Money na entidade, e o
+     * JPQL não multiplica nem soma um tipo convertido.
+     *
+     * O preço é o do item (o do momento da venda), nunca o do cardápio de hoje.
+     */
+    @Query(value = """
+            select oi.variant_id as variantId, sum(oi.quantity) as quantity,
+                   sum(oi.quantity * oi.unit_price_cents) as revenueCents
+            from order_items oi
+            join orders o on o.id = oi.order_id
+            where o.status = 'COMPLETED'
+              and o.unit_id in (:unitIds)
+              and o.closed_at >= :from
+              and o.closed_at < :to
+            group by oi.variant_id
+            """, nativeQuery = true)
+    List<VariantTotals> salesByVariant(@Param("unitIds") Collection<UUID> unitIds,
+            @Param("from") ZonedDateTime from, @Param("to") ZonedDateTime to);
+
+    /** Uma linha de salesByVariant (projeção por interface, como em PurchaseRepository). */
+    interface VariantTotals {
+        UUID getVariantId();
+
+        long getQuantity();
+
+        long getRevenueCents();
+    }
 }

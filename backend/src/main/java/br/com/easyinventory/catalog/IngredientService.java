@@ -7,6 +7,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.easyinventory.catalog.Ingredient.IngredientData;
 import br.com.easyinventory.shared.api.PageResponse;
 import br.com.easyinventory.shared.api.SearchPattern;
+import br.com.easyinventory.shared.audit.AuditAction;
+import br.com.easyinventory.shared.audit.AuditEntity;
+import br.com.easyinventory.shared.audit.AuditEvent;
 import br.com.easyinventory.shared.error.ConflictException;
 import br.com.easyinventory.shared.error.InvalidDataException;
 import br.com.easyinventory.shared.error.NotFoundException;
@@ -33,11 +37,14 @@ public class IngredientService {
     private final CategoryService categoryService;
     private final SupplierService supplierService;
 
+    private final ApplicationEventPublisher events;
+
     public IngredientService(IngredientRepository ingredientRepository, CategoryService categoryService,
-            SupplierService supplierService) {
+            SupplierService supplierService, ApplicationEventPublisher events) {
         this.ingredientRepository = ingredientRepository;
         this.categoryService = categoryService;
         this.supplierService = supplierService;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -60,12 +67,15 @@ public class IngredientService {
         IngredientData data = new IngredientData(request.name(), request.description(),
                 categoryService.requireActive(request.categoryId()), request.measureUnit(),
                 activeSupplierOrNull(request.defaultSupplierId()));
-        return IngredientResponse.from(ingredientRepository.save(Ingredient.create(data)));
+        IngredientResponse created = IngredientResponse.from(ingredientRepository.save(Ingredient.create(data)));
+        events.publishEvent(AuditEvent.created(AuditEntity.INGREDIENT, created.id(), created.name(), created));
+        return created;
     }
 
     @Transactional
     public IngredientResponse update(UUID id, IngredientRequest request) {
         Ingredient ingredient = findById(id);
+        IngredientResponse before = IngredientResponse.from(ingredient);
         if (ingredientRepository.existsByNameIgnoreCaseAndIdNot(request.name().trim(), id)) {
             throw nameTaken();
         }
@@ -73,21 +83,27 @@ public class IngredientService {
                 categoryFor(ingredient, request.categoryId()), request.measureUnit(),
                 supplierFor(ingredient, request.defaultSupplierId()));
         ingredient.update(data);
-        return IngredientResponse.from(ingredient);
+        IngredientResponse after = IngredientResponse.from(ingredient);
+        events.publishEvent(AuditEvent.updated(AuditEntity.INGREDIENT, id, after.name(), before, after));
+        return after;
     }
 
     @Transactional
     public IngredientResponse deactivate(UUID id) {
         Ingredient ingredient = findById(id);
         ingredient.deactivate();
-        return IngredientResponse.from(ingredient);
+        IngredientResponse response = IngredientResponse.from(ingredient);
+        events.publishEvent(AuditEvent.of(AuditAction.DEACTIVATED, AuditEntity.INGREDIENT, id, response.name()));
+        return response;
     }
 
     @Transactional
     public IngredientResponse activate(UUID id) {
         Ingredient ingredient = findById(id);
         ingredient.activate();
-        return IngredientResponse.from(ingredient);
+        IngredientResponse response = IngredientResponse.from(ingredient);
+        events.publishEvent(AuditEvent.of(AuditAction.ACTIVATED, AuditEntity.INGREDIENT, id, response.name()));
+        return response;
     }
 
     // ---------- usados pelos módulos stock e purchases ----------

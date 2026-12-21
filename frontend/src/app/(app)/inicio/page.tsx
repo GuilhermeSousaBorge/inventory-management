@@ -1,12 +1,17 @@
-// Página inicial da área logada. Ganha o painel de estoque na Fase 2.
+// Página inicial da área logada: o painel de alertas de estoque (F4), que todo perfil vê
+// nas suas unidades.
 
 import { PageHeader } from "@/components/resource/page-header";
+import { StockAlertsPanel } from "@/features/alerts/components/stock-alerts-panel";
 
 export default function HomePage() {
   return (
-    <PageHeader
-      title="Início"
-      description="Cadastre unidades, categorias, fornecedores e ingredientes pelo menu. Saldos e movimentações de estoque chegam na Fase 2."
-    />
+    <section className="space-y-6">
+      <PageHeader
+        title="Início"
+        description="O que precisa de atenção no estoque das suas unidades."
+      />
+      <StockAlertsPanel />
+    </section>
   );
 }

@@ -15,6 +15,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,9 @@ import br.com.easyinventory.catalog.IngredientSummary;
 import br.com.easyinventory.shared.api.PageResponse;
 import br.com.easyinventory.shared.api.QuantityRequest;
 import br.com.easyinventory.shared.api.SearchPattern;
+import br.com.easyinventory.shared.audit.AuditAction;
+import br.com.easyinventory.shared.audit.AuditEntity;
+import br.com.easyinventory.shared.audit.AuditEvent;
 import br.com.easyinventory.shared.error.BusinessRuleException;
 import br.com.easyinventory.shared.error.InvalidDataException;
 import br.com.easyinventory.shared.security.CurrentUser;
@@ -66,14 +70,17 @@ public class StockService {
     private final UnitService unitService;
     private final IngredientService ingredientService;
     private final UserService userService;
+    private final ApplicationEventPublisher events;
 
     public StockService(StockBalanceRepository balanceRepository, StockMovementRepository movementRepository,
-            UnitService unitService, IngredientService ingredientService, UserService userService) {
+            UnitService unitService, IngredientService ingredientService, UserService userService,
+            ApplicationEventPublisher events) {
         this.balanceRepository = balanceRepository;
         this.movementRepository = movementRepository;
         this.unitService = unitService;
         this.ingredientService = ingredientService;
         this.userService = userService;
+        this.events = events;
     }
 
     // ---------- consultas (qualquer perfil, nas unidades dele) ----------
@@ -97,6 +104,42 @@ public class StockService {
         return PageResponse.from(page, movement -> MovementResponse.from(movement, names));
     }
 
+    // ---------- alertas e relatórios (F4); quem chama já resolveu as unidades da pessoa ----------
+
+    /**
+     * Saldos em alerta nas unidades informadas (negativos primeiro). Quem decide quais
+     * unidades a pessoa enxerga é o módulo alerts, com o UnitService.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<StockAlertRow> alerts(Collection<UUID> unitIds, Pageable pageable) {
+        if (unitIds.isEmpty()) {
+            return PageResponse.from(Page.<StockAlertRow>empty(pageable));
+        }
+        return PageResponse.from(balanceRepository.findAlerts(unitIds, pageable));
+    }
+
+    @Transactional(readOnly = true)
+    public StockAlertCounts alertCounts(Collection<UUID> unitIds) {
+        if (unitIds.isEmpty()) {
+            return new StockAlertCounts(0, 0);
+        }
+        return new StockAlertCounts(balanceRepository.countBelowMinimum(unitIds),
+                balanceRepository.countNegative(unitIds));
+    }
+
+    /**
+     * Somas por ingrediente e tipo de movimento, para os relatórios. O período é
+     * [from, to), como em movements().
+     */
+    @Transactional(readOnly = true)
+    public List<MovementTotal> totals(Collection<UUID> unitIds, Set<MovementType> types, ZonedDateTime from,
+            ZonedDateTime to) {
+        if (unitIds.isEmpty()) {
+            return List.of();
+        }
+        return movementRepository.totalsByIngredient(unitIds, types, from, to);
+    }
+
     // ---------- operações (admin e gerente; o controller confere o perfil) ----------
 
     /** Define ou tira (minimum null) o estoque mínimo do ingrediente nesta unidade. */
@@ -105,7 +148,12 @@ public class StockService {
         unitService.requireAccess(user, unitId);
         IngredientSummary ingredient = ingredientService.require(ingredientId);
         BigDecimal minimum = minimumInBase(ingredient, request.minimum());
-        lockOrCreate(unitId, ingredientId).defineMinimum(minimum);
+        StockBalance balance = lockOrCreate(unitId, ingredientId);
+        MinimumSnapshot before = MinimumSnapshot.of(balance, ingredient);
+        balance.defineMinimum(minimum);
+        // a auditoria guarda só o mínimo (antes e depois), na medida do ingrediente
+        events.publishEvent(new AuditEvent(null, AuditAction.MINIMUM_CHANGED, AuditEntity.STOCK_MINIMUM,
+                ingredientId, unitId, ingredient.name(), before, MinimumSnapshot.of(balance, ingredient)));
         // a consulta abaixo enxerga a mudança: o Hibernate grava (flush) antes de rodar JPQL
         // que lê a mesma tabela
         return balanceRepository.findRow(unitId, ingredientId).map(StockItemResponse::from).orElseThrow();

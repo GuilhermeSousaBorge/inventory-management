@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,9 @@ import br.com.easyinventory.menu.Product.RecipeLine;
 import br.com.easyinventory.menu.Product.VariantData;
 import br.com.easyinventory.shared.api.PageResponse;
 import br.com.easyinventory.shared.api.SearchPattern;
+import br.com.easyinventory.shared.audit.AuditAction;
+import br.com.easyinventory.shared.audit.AuditEntity;
+import br.com.easyinventory.shared.audit.AuditEvent;
 import br.com.easyinventory.shared.domain.Money;
 import br.com.easyinventory.shared.error.ConflictException;
 import br.com.easyinventory.shared.error.InvalidDataException;
@@ -44,11 +48,14 @@ public class ProductService {
     private final ProductVariantRepository variantRepository;
     private final IngredientService ingredientService;
 
+    private final ApplicationEventPublisher events;
+
     public ProductService(ProductRepository productRepository, ProductVariantRepository variantRepository,
-            IngredientService ingredientService) {
+            IngredientService ingredientService, ApplicationEventPublisher events) {
         this.productRepository = productRepository;
         this.variantRepository = variantRepository;
         this.ingredientService = ingredientService;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -69,23 +76,30 @@ public class ProductService {
             throw nameTaken();
         }
         Product product = Product.create(dataOf(request, Set.of()));
-        return toResponse(productRepository.save(product));
+        ProductResponse created = toResponse(productRepository.save(product));
+        events.publishEvent(AuditEvent.created(AuditEntity.PRODUCT, created.id(), created.name(), created));
+        return created;
     }
 
     @Transactional
     public ProductResponse update(UUID id, ProductRequest request) {
         Product product = findById(id);
+        // o "antes" inclui as variações com preço e ficha: mudança de preço aparece na auditoria
+        ProductResponse before = toResponse(product);
         if (productRepository.existsByNameIgnoreCaseAndIdNot(request.name().trim(), id)) {
             throw nameTaken();
         }
         product.update(dataOf(request, product.ingredientIds()));
-        return toResponse(product);
+        ProductResponse after = toResponse(product);
+        events.publishEvent(AuditEvent.updated(AuditEntity.PRODUCT, id, after.name(), before, after));
+        return after;
     }
 
     @Transactional
     public ProductResponse deactivate(UUID id) {
         Product product = findById(id);
         product.deactivate();
+        events.publishEvent(AuditEvent.of(AuditAction.DEACTIVATED, AuditEntity.PRODUCT, id, product.getName()));
         return toResponse(product);
     }
 
@@ -93,6 +107,7 @@ public class ProductService {
     public ProductResponse activate(UUID id) {
         Product product = findById(id);
         product.activate();
+        events.publishEvent(AuditEvent.of(AuditAction.ACTIVATED, AuditEntity.PRODUCT, id, product.getName()));
         return toResponse(product);
     }
 
