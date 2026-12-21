@@ -23,6 +23,10 @@ type Props = {
   isPending: boolean;
   onSubmit: FormEventHandler<HTMLFormElement>;
   children: ReactNode;
+  /** Texto do botão principal; "Salvar" na maioria dos cadastros. */
+  submitLabel?: string;
+  /** Texto do botão de fechar; "Voltar" quando a ação já é um cancelamento. */
+  closeLabel?: string;
 };
 
 export function FormDialog({
@@ -33,6 +37,8 @@ export function FormDialog({
   isPending,
   onSubmit,
   children,
+  submitLabel = "Salvar",
+  closeLabel = "Cancelar",
 }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -48,11 +54,11 @@ export function FormDialog({
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="outline">
-                Cancelar
+                {closeLabel}
               </Button>
             </DialogClose>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Salvando..." : "Salvar"}
+              {isPending ? "Salvando..." : submitLabel}
             </Button>
           </DialogFooter>
         </form>

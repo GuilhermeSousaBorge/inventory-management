@@ -99,6 +99,22 @@ Estoque, movimentações e compras não são cadastros (não têm desativar), en
 
 **Itens da compra:** `useFieldArray` do react-hook-form controla a lista dinâmica de itens. O total aparece somando os campos com `form.watch("items")`.
 
+## Telas de cardápio e pedidos
+
+| Peça | Onde | Faz |
+| --- | --- | --- |
+| `ProductFormDialog` + `VariantFields` | `features/menu/components/` | Produto com variações, e a ficha técnica dentro de cada variação |
+| `useMenuOptions` | `features/orders/hooks.ts` | O cardápio ativo como lista plana ("Margherita G") para o seletor do pedido |
+| `useOrderMutation` | `features/orders/hooks.ts` | Toda mudança de pedido invalida pedidos, estoque e histórico (preparar e cancelar mexem no estoque) |
+| `CancelOrderDialog` | `features/orders/components/` | Motivo e destino dos ingredientes (voltam ou descartados) no cancelamento em preparo |
+| `shortId` | `lib/format.ts` | Código curto do pedido (8 primeiros caracteres do id), o mesmo nas telas de pedidos e de movimentações |
+
+**Lista dentro de lista:** cada `useFieldArray` controla uma lista. O produto tem uma lista de variações, e cada variação tem a sua lista de ingredientes. Por isso a variação é um componente próprio (`VariantFields`), que chama o seu `useFieldArray` com o caminho `variants.${index}.recipe`. Um hook não pode ser chamado dentro de um `map`, mas pode em cada componente que o `map` renderiza.
+
+**Regra que depende do estado:** no cancelamento, o motivo é obrigatório só em preparo. O schema recebe um campo `inPreparation` que não vai para a API, e o `refine` usa esse campo. O backend confere de novo.
+
+**`FormDialog`** ganhou `submitLabel` e `closeLabel`: no cancelamento, os botões são "Cancelar pedido" e "Voltar", para não haver dois botões "Cancelar" com sentidos opostos.
+
 ## Formulários
 
 `react-hook-form` controla os campos; `zod` define as regras (`schemas.ts`); `zodResolver` liga os dois. O tipo do formulário sai do schema (`z.infer<typeof loginSchema>`), então regra e tipo nunca ficam diferentes.

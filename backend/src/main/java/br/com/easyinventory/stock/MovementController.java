@@ -46,18 +46,20 @@ public class MovementController {
     }
 
     /**
-     * @param from início do período, inclusive (ISO 8601 com fuso: 2026-12-01T00:00:00-03:00)
-     * @param to   fim do período, exclusive
+     * @param orderId só os movimentos de um pedido (baixa, estorno, descarte)
+     * @param from    início do período, inclusive (ISO 8601 com fuso: 2026-12-01T00:00:00-03:00)
+     * @param to      fim do período, exclusive
      */
     @GetMapping
     public PageResponse<MovementResponse> list(@Parameter(hidden = true) @AuthenticationPrincipal CurrentUser user,
             @PathVariable UUID unitId,
             @RequestParam(required = false) UUID ingredientId,
             @RequestParam(required = false) MovementType type,
+            @RequestParam(required = false) UUID orderId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) ZonedDateTime from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) ZonedDateTime to,
             @ParameterObject @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return stockService.movements(user, unitId, ingredientId, type, from, to, pageable);
+        return stockService.movements(user, unitId, ingredientId, type, orderId, from, to, pageable);
     }
 
     @PostMapping("/losses")

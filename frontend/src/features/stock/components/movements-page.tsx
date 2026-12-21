@@ -18,14 +18,21 @@ import {
 import { useMeasureUnits } from "@/features/ingredients/hooks";
 import { UnitSelect } from "@/features/units/components/unit-select";
 import { useSelectedUnit } from "@/features/units/hooks";
-import { formatDateTime, formatQuantity } from "@/lib/format";
+import { formatDateTime, formatQuantity, shortId } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { type Movement, type MovementType, movementLabels } from "../api";
 import { useMovements } from "../hooks";
 
-/** Texto da coluna "Detalhe": a outra loja da transferência e o motivo, quando há. */
+/**
+ * Texto da coluna "Detalhe": a outra loja da transferência, o pedido (baixa, estorno e
+ * descarte de pedido cancelado) e o motivo, quando há. O pedido aparece pelos 8 primeiros
+ * caracteres do id, o mesmo código mostrado na tela de pedidos.
+ */
 function detailOf(movement: Movement) {
   const parts: string[] = [];
+  if (movement.orderId) {
+    parts.push(`pedido ${shortId(movement.orderId)}`);
+  }
   if (movement.type === "TRANSFER_OUT" && movement.counterpartUnit) {
     parts.push(`para ${movement.counterpartUnit.name}`);
   }

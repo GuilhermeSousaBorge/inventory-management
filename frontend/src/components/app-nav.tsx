@@ -20,9 +20,11 @@ const everyone = () => true;
 
 const LINKS: NavLink[] = [
   { href: "/inicio", label: "Início", visible: everyone },
+  { href: "/pedidos", label: "Pedidos", visible: everyone },
   { href: "/estoque", label: "Estoque", visible: everyone },
   { href: "/movimentacoes", label: "Movimentações", visible: everyone },
   { href: "/compras", label: "Compras", visible: can.managePurchases },
+  { href: "/cardapio", label: "Cardápio", visible: everyone },
   { href: "/ingredientes", label: "Ingredientes", visible: everyone },
   { href: "/categorias", label: "Categorias", visible: everyone },
   { href: "/fornecedores", label: "Fornecedores", visible: everyone },

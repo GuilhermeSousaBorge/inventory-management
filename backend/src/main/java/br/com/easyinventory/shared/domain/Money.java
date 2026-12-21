@@ -30,4 +30,9 @@ public record Money(long cents) {
         // addExact estoura com erro em vez de virar um número negativo em silêncio
         return new Money(Math.addExact(cents, other.cents));
     }
+
+    /** Preço de uma unidade vezes a quantidade (3 pizzas de R$ 50 = R$ 150). */
+    public Money times(int quantity) {
+        return new Money(Math.multiplyExact(cents, quantity));
+    }
 }

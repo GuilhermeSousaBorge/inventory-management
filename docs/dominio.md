@@ -8,7 +8,7 @@ O Easy Inventory controla o estoque de **uma pizzaria** que pode ter **várias u
 | --- | --- | --- |
 | `ADMIN` | Dono | Tudo, em todas as unidades: usuários e unidades, além de tudo que o gerente faz |
 | `MANAGER` | Gerente | Cadastros do catálogo único (ingredientes, cardápio, fornecedores, categorias). Nas unidades dele: compras, ajustes, perdas, estoque mínimo e relatórios. Além de tudo que o atendente faz |
-| `ATTENDANT` | Atendente | Nas unidades dele: registrar pedidos e consultar o estoque |
+| `ATTENDANT` | Atendente | Nas unidades dele: registrar, preparar, concluir e cancelar pedidos, consultar o estoque e o cardápio |
 
 Gerente e atendente só enxergam o estoque, as compras e os pedidos das unidades a que estão vinculados. O backend garante isso em toda requisição.
 
@@ -31,7 +31,9 @@ O catálogo (ingredientes, cardápio, fornecedores, categorias) é **um só para
 | Produto | Item do cardápio (Margherita, Coca-Cola) | `products` (F3) |
 | Variação | Versão vendável de um produto (P, M, G ou única), com preço e ficha técnica | `product_variants` (F3) |
 | Ficha técnica | Ingredientes e quantidades para produzir uma variação | `recipe_items` (F3) |
-| Pedido | Venda a um cliente numa unidade | `orders` (F3) |
+| Pedido | Venda a um cliente numa unidade, com os itens e o preço do momento | `orders`, `order_items` (F3) |
+| Baixa | Saída automática dos ingredientes da ficha quando o pedido vai para o preparo | `stock_movements` (`ORDER_CONSUMPTION`) |
+| Estorno | Volta dos ingredientes de um pedido cancelado em preparo | `stock_movements` (`ORDER_REVERSAL`) |
 
 Os nomes de tabela das fases futuras são uma proposta e podem mudar quando a fase for planejada.
 
@@ -72,7 +74,7 @@ As regras abaixo já estão decididas. Cada fase acrescenta as suas aqui, no mes
 
 - O saldo e o estoque mínimo são por ingrediente e por unidade. Ingrediente que a unidade nunca movimentou aparece com saldo zero.
 - O banco guarda quantidades na medida base (g, ml, un). A pessoa pode lançar em qualquer medida da mesma grandeza do ingrediente (comprar em kg um ingrediente controlado em g); outra grandeza é recusada.
-- Desperdício, descarte por validade, ajuste e transferência nunca deixam o saldo negativo (`INSUFFICIENT_STOCK`). O consumo por pedido será decidido na F3.
+- Desperdício, descarte por validade, ajuste e transferência nunca deixam o saldo negativo (`INSUFFICIENT_STOCK`). O consumo por pedido pode deixar (veja F3).
 - Ajuste de inventário: a pessoa informa a **contagem física** e o sistema grava a diferença; motivo obrigatório. Contagem igual ao saldo não gera movimento.
 - Transferência: quem envia precisa ter acesso à unidade de origem; o destino é qualquer unidade ativa, mesmo fora do vínculo. Os dois movimentos são gravados juntos, com o mesmo `transferId`.
 - Todo movimento tem a data e a hora em que foi registrado; não há lançamento retroativo.
@@ -83,6 +85,24 @@ As regras abaixo já estão decididas. Cada fase acrescenta as suas aqui, no mes
 - Compras são só de admin e gerente; o gerente vê as das unidades dele.
 - Custo médio não é guardado: os relatórios (F4) calculam a partir das compras.
 
+### Cardápio e pedidos (F3)
+
+Decididas pelo Guilherme em 2026-12-21 (ADR 013).
+
+- Cardápio único: preço e ficha técnica valem para todas as unidades. Admin e gerente cadastram; o atendente consulta.
+- Produto: nome (único) e descrição; pelo menos uma variação. Variação: nome (único no produto), preço em centavos e ficha técnica com pelo menos um ingrediente, cada um uma vez só.
+- Variação que sai do cardápio fica inativa, nunca é apagada. Pôr de volta o mesmo nome reaproveita a mesma variação.
+- Ingrediente novo na ficha precisa estar ativo; o que já estava pode ficar mesmo desativado.
+- Pedido: unidade, itens (variação e quantidade inteira de 1 a 99, cada variação uma vez) e observação. O item guarda o preço do momento em que entrou; mudar o cardápio não muda pedidos já feitos.
+- Ciclo: `PENDING` (recebido; pode editar) → `IN_PREPARATION` (em preparo) → `COMPLETED` (concluído). Cancelar (`CANCELED`) vale a partir de recebido ou em preparo; concluído não cancela.
+- Admin, gerente e atendente criam, editam, preparam, concluem e cancelam pedidos nas unidades em que trabalham.
+- **Baixa:** quando o pedido vai para o preparo, sai do estoque a ficha técnica de cada item vezes a quantidade, um movimento `ORDER_CONSUMPTION` por ingrediente.
+- **Saldo negativo:** a baixa por pedido pode deixar o saldo negativo, porque a pizza está sendo feita de verdade. O saldo negativo aparece como "Precisa de ajuste". Saídas manuais continuam barradas e entradas sempre passam.
+- **Cancelamento em preparo:** motivo obrigatório, e quem cancela escolhe o destino dos ingredientes:
+  - "voltam ao estoque" (padrão): um `ORDER_REVERSAL` por ingrediente, devolvendo exatamente o que foi baixado, mesmo que a ficha tenha mudado depois;
+  - "foram descartados": `ORDER_REVERSAL` seguido de `WASTE` do mesmo tamanho. O saldo não muda, mas aquilo passa a contar como desperdício.
+- Cancelamento antes do preparo não mexe no estoque; o motivo é opcional.
+
 ## Tipos de movimentação
 
 O código fica no banco e na API; o rótulo aparece na tela.
@@ -90,8 +110,9 @@ O código fica no banco e na API; o rótulo aparece na tela.
 | Código | Rótulo | Efeito | Quando usar |
 | --- | --- | --- | --- |
 | `PURCHASE` | Entrada por compra | entra | Recebimento de uma compra |
-| `ORDER_CONSUMPTION` | Consumo em pedido | sai | Baixa automática pela ficha técnica |
-| `WASTE` | Desperdício | sai | Perda no preparo: pizza refeita, massa queimada, ingrediente derrubado |
+| `ORDER_CONSUMPTION` | Consumo em pedido | sai | Baixa automática pela ficha técnica, quando o pedido vai para o preparo |
+| `ORDER_REVERSAL` | Estorno de pedido | entra | Pedido cancelado em preparo: devolve o que foi baixado |
+| `WASTE` | Desperdício | sai | Perda no preparo: pizza refeita, massa queimada, ingrediente derrubado. Também o descarte de um pedido cancelado em preparo (ligado ao pedido) |
 | `SPOILAGE` | Descarte por validade | sai | Item jogado fora por estar vencido ou estragado |
 | `ADJUSTMENT` | Ajuste de inventário | entra ou sai | Contagem física diferente do sistema; motivo obrigatório |
 | `TRANSFER_OUT` | Transferência enviada | sai | Envio para outra unidade |
@@ -103,7 +124,4 @@ O código fica no banco e na API; o rótulo aparece na tela.
 
 ## Em aberto
 
-Decisões que ainda precisam do Guilherme antes da fase indicada:
-
-
-- **Antes da F3: estorno do cancelamento.** Decidido: o estoque baixa quando o pedido entra em preparo, e volta se o pedido for cancelado depois disso. Falta escolher como a volta é registrada (por exemplo, um movimento inverso `ORDER_REVERSAL` ou uma marcação na baixa original). As opções serão discutidas antes da F3.
+Nenhuma decisão pendente para a F3. As da F4 (alertas, relatórios e auditoria) serão levantadas quando ela for planejada.

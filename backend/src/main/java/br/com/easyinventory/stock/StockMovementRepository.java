@@ -1,6 +1,7 @@
 package br.com.easyinventory.stock;
 
 import java.time.ZonedDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -27,10 +28,14 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, UU
             where m.unitId = :unitId
               and (:ingredientId is null or m.ingredientId = :ingredientId)
               and (:type is null or m.type = :type)
+              and (:orderId is null or m.orderId = :orderId)
               and m.createdAt >= :from
               and m.createdAt < :to
             """)
     Page<StockMovement> search(@Param("unitId") UUID unitId, @Param("ingredientId") UUID ingredientId,
-            @Param("type") MovementType type, @Param("from") ZonedDateTime from, @Param("to") ZonedDateTime to,
-            Pageable pageable);
+            @Param("type") MovementType type, @Param("orderId") UUID orderId, @Param("from") ZonedDateTime from,
+            @Param("to") ZonedDateTime to, Pageable pageable);
+
+    /** As baixas de um pedido, que o estorno devolve exatamente (sem recalcular pela ficha). */
+    List<StockMovement> findByOrderIdAndType(UUID orderId, MovementType type);
 }

@@ -22,11 +22,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * @param purchaseId      a compra recebida, só em PURCHASE
  * @param transferId      igual nas duas pontas da transferência
  * @param counterpartUnit a outra loja da transferência: destino no OUT, origem no IN
+ * @param orderId         o pedido, na baixa, no estorno e no desperdício de pedido cancelado
  */
 public record MovementResponse(UUID id, MovementType type, CatalogRef ingredient, MeasureUnit measureUnit,
         BigDecimal quantity, BigDecimal balanceAfter, @Schema(nullable = true) String reason, UserSummary createdBy,
         ZonedDateTime createdAt, @Schema(nullable = true) UUID purchaseId, @Schema(nullable = true) UUID transferId,
-        @Schema(nullable = true) UnitSummary counterpartUnit) {
+        @Schema(nullable = true) UnitSummary counterpartUnit, @Schema(nullable = true) UUID orderId) {
 
     static MovementResponse from(StockMovement movement, Names names) {
         IngredientSummary ingredient = names.ingredients().get(movement.getIngredientId());
@@ -34,7 +35,7 @@ public record MovementResponse(UUID id, MovementType type, CatalogRef ingredient
                 new CatalogRef(ingredient.id(), ingredient.name()), ingredient.measureUnit(),
                 ingredient.fromBase(movement.getQuantity()), ingredient.fromBase(movement.getBalanceAfter()),
                 movement.getReason(), names.users().get(movement.getCreatedBy()), movement.getCreatedAt(),
-                movement.getPurchaseId(), movement.getTransferId(), counterpart(movement, names));
+                movement.getPurchaseId(), movement.getTransferId(), counterpart(movement, names), movement.getOrderId());
     }
 
     private static UnitSummary counterpart(StockMovement movement, Names names) {

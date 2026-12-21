@@ -46,6 +46,7 @@ export const movementsApi = {
 export const movementLabels: Record<MovementType, string> = {
   PURCHASE: "Entrada por compra",
   ORDER_CONSUMPTION: "Consumo em pedido",
+  ORDER_REVERSAL: "Estorno de pedido",
   WASTE: "Desperdício",
   SPOILAGE: "Descarte por validade",
   ADJUSTMENT: "Ajuste de inventário",

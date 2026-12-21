@@ -18,7 +18,9 @@ import jakarta.persistence.Table;
  * Regras que moram aqui (docs/dominio.md):
  * - O saldo nunca é editado direto: só muda por apply(), chamado junto com a gravação
  *   de um StockMovement. Não há setter.
- * - O saldo nunca fica negativo nas saídas manuais (INSUFFICIENT_STOCK).
+ * - O saldo nunca fica negativo por uma saída manual (INSUFFICIENT_STOCK). A exceção é
+ *   o consumo por pedido (applyAllowingNegative): a pizza está sendo feita, então o
+ *   saldo negativo só mostra que o inventário está errado e precisa de ajuste (ADR 013).
  *
  * Quantidades na medida BASE (g, ml, un), como no banco. Quem converte do que a pessoa
  * digitou é o service, via IngredientSummary.
@@ -62,14 +64,27 @@ public class StockBalance {
      * Soma uma quantidade com sinal ao saldo e devolve o saldo novo, que vai gravado no
      * movimento (balance_after). Só deve ser chamado com a linha travada (lock pessimista),
      * senão duas saídas simultâneas podem ler o mesmo saldo e as duas passarem.
+     *
+     * Uma SAÍDA que deixaria o saldo negativo é recusada. Uma ENTRADA sempre passa, mesmo
+     * que o saldo continue negativo depois dela: se um pedido deixou -3 kg e chegou uma
+     * compra de 2 kg, recusar a compra só pioraria o inventário.
      */
     BigDecimal apply(BigDecimal delta) {
         BigDecimal result = quantity.add(delta);
-        if (result.signum() < 0) {
+        if (delta.signum() < 0 && result.signum() < 0) {
             throw new InsufficientStockException(quantity, delta.negate());
         }
         this.quantity = result;
         return result;
+    }
+
+    /**
+     * Igual a apply(), mas aceita saldo negativo. Só para o que acontece por causa de um
+     * pedido (baixa, estorno e descarte do cancelamento), nunca para saída manual.
+     */
+    BigDecimal applyAllowingNegative(BigDecimal delta) {
+        this.quantity = quantity.add(delta);
+        return quantity;
     }
 
     /** Diferença entre a contagem física e o saldo do sistema: positiva se sobrou, negativa se faltou. */

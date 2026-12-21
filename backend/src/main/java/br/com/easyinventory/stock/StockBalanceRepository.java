@@ -51,7 +51,8 @@ public interface StockBalanceRepository extends JpaRepository<StockBalance, UUID
      * Esta é a única consulta do módulo que lê tabelas do catalog (só leitura): a busca
      * por nome, o filtro por categoria e a paginação precisam acontecer juntos no banco.
      *
-     * Ingrediente desativado só aparece se ainda tiver saldo, para ninguém esquecer dele.
+     * Ingrediente desativado só aparece se ainda tiver saldo (positivo ou negativo), para
+     * ninguém esquecer dele.
      */
     @Query(value = """
             select new br.com.easyinventory.stock.StockRow(i.id, i.name, c.id, c.name, i.measureUnit, i.active,
@@ -61,7 +62,7 @@ public interface StockBalanceRepository extends JpaRepository<StockBalance, UUID
             left join StockBalance b on b.ingredientId = i.id and b.unitId = :unitId
             where lower(i.name) like :pattern
               and (:categoryId is null or c.id = :categoryId)
-              and (i.active = true or coalesce(b.quantity, 0) > 0)
+              and (i.active = true or coalesce(b.quantity, 0) <> 0)
               and (:belowMinimum = false or b.quantity < b.minimumQuantity)
             """, countQuery = """
             select count(i)
@@ -70,7 +71,7 @@ public interface StockBalanceRepository extends JpaRepository<StockBalance, UUID
             left join StockBalance b on b.ingredientId = i.id and b.unitId = :unitId
             where lower(i.name) like :pattern
               and (:categoryId is null or c.id = :categoryId)
-              and (i.active = true or coalesce(b.quantity, 0) > 0)
+              and (i.active = true or coalesce(b.quantity, 0) <> 0)
               and (:belowMinimum = false or b.quantity < b.minimumQuantity)
             """)
     Page<StockRow> searchStock(@Param("unitId") UUID unitId, @Param("pattern") String pattern,

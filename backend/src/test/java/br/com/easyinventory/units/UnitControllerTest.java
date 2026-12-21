@@ -33,15 +33,13 @@ class UnitControllerTest {
     @Autowired
     private TestData testData;
 
-    @Autowired
-    private UnitRepository unitRepository;
-
     private Cookie admin;
 
     @BeforeEach
     void setUp() {
-        // as unidades criadas por outros testes não commitados não aparecem; os nossos começam limpos
-        unitRepository.deleteAll();
+        // Sem apagar as unidades dos outros testes: os testes de concorrência commitam
+        // unidades com saldo e pedidos, e a chave estrangeira não deixaria. Quem precisa
+        // contar unidades usa um prefixo próprio na busca (veja adminListaTodasEFiltraPorSituacao).
         admin = testData.sessionOf(testData.admin("dono@pizzaria.com"));
     }
 
@@ -96,16 +94,16 @@ class UnitControllerTest {
 
     @Test
     void adminListaTodasEFiltraPorSituacao() throws Exception {
-        testData.unit("Centro");
-        Unit closed = testData.unit("Bairro");
+        testData.unit("Listagem Centro");
+        Unit closed = testData.unit("Listagem Bairro");
         closed.deactivate();
 
-        mockMvc.perform(get("/api/units").cookie(admin))
+        mockMvc.perform(get("/api/units?search=listagem").cookie(admin))
                 .andExpect(jsonPath("$.totalElements").value(2));
-        mockMvc.perform(get("/api/units?active=false").cookie(admin))
+        mockMvc.perform(get("/api/units?active=false&search=listagem").cookie(admin))
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].active").value(false));
-        mockMvc.perform(get("/api/units?search=cent").cookie(admin))
+        mockMvc.perform(get("/api/units").param("search", "listagem cent").cookie(admin))
                 .andExpect(jsonPath("$.totalElements").value(1));
     }
 

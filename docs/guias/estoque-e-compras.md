@@ -1,6 +1,6 @@
 # Estoque, movimentações e compras
 
-Como o Easy Inventory guarda quanto há de cada ingrediente em cada loja, como esse número muda e por que ele nunca fica errado quando várias pessoas mexem ao mesmo tempo. Módulos `stock` e `purchases` (F2). As regras de negócio estão em [`dominio.md`](../dominio.md#estoque-movimentações-e-compras-f2); a decisão técnica, no [ADR 012](../adr/012-saldo-com-lock-e-movimentos.md).
+Como o Easy Inventory guarda quanto há de cada ingrediente em cada loja, como esse número muda e por que ele nunca fica errado quando várias pessoas mexem ao mesmo tempo. Módulos `stock` e `purchases` (F2). A baixa e o estorno dos pedidos (F3) estão em [cardapio-e-pedidos.md](cardapio-e-pedidos.md). As regras de negócio estão em [`dominio.md`](../dominio.md#estoque-movimentações-e-compras-f2); a decisão técnica, no [ADR 012](../adr/012-saldo-com-lock-e-movimentos.md).
 
 ## As tabelas
 
@@ -75,8 +75,9 @@ Isso é um deadlock. O Postgres percebe e derruba uma delas com erro. A soluçã
 
 Mesmo com as regras no Java, o banco confere de novo:
 
-- `stock_balances_quantity_ck`: saldo nunca negativo.
-- `stock_movements_sign_ck`: compra só entra, perda só sai, ajuste pode ir dos dois jeitos.
+- ~~`stock_balances_quantity_ck`: saldo nunca negativo.~~ Saiu na F3 (migração V4): o consumo por pedido pode deixar o saldo negativo ([ADR 013](../adr/013-baixa-e-estorno-de-pedidos.md)). As saídas manuais continuam barradas pelo `StockBalance.apply`.
+- `stock_movements_sign_ck`: compra e estorno de pedido só entram, perda e consumo só saem, ajuste pode ir dos dois jeitos.
+- `stock_movements_order_ck` (F3): baixa e estorno sempre apontam para o pedido.
 - `stock_movements_adjustment_reason_ck`: ajuste sempre com motivo.
 - `stock_movements_transfer_ck` e `..._purchase_ck`: transferência sempre aponta para a outra loja, compra sempre para a compra.
 

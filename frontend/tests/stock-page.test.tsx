@@ -66,6 +66,17 @@ beforeEach(() => {
         minimumQuantity: 5,
         belowMinimum: true,
         ingredientActive: true,
+        needsAdjustment: false,
+      },
+      {
+        ingredient: { id: "i2", name: "Farinha" },
+        category: { id: "c2", name: "Secos" },
+        measureUnit: "KG",
+        quantity: -1.2,
+        minimumQuantity: null,
+        belowMinimum: false,
+        ingredientActive: true,
+        needsAdjustment: true,
       },
     ],
     page: 0,
@@ -83,6 +94,13 @@ describe("StockPage", () => {
     expect(screen.getByText("2,5 kg")).toBeInTheDocument();
     expect(screen.getByText("Abaixo do mínimo")).toBeInTheDocument();
     expect(stockApi.list).toHaveBeenCalledWith("unit-1", expect.anything());
+  });
+
+  it("saldo negativo deixado pelos pedidos pede ajuste", async () => {
+    renderAs("ATTENDANT");
+
+    expect(await screen.findByText("-1,2 kg")).toBeInTheDocument();
+    expect(screen.getByText("Precisa de ajuste")).toBeInTheDocument();
   });
 
   it("atendente não vê as ações", async () => {

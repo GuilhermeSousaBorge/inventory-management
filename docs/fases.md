@@ -6,8 +6,8 @@ Cada fase entrega backend, telas, testes e documentação juntos, num ou mais PR
 | --- | --- | --- | --- |
 | F0 | Fundação: limpeza e `legacy/`, documentação e ADRs, Compose enxuto, CI, autenticação por cookie com três perfis, esqueleto do frontend com login | RF07 (parte) | Concluída |
 | F1 | Unidades e vínculo de usuários; gestão de usuários; cadastros de categorias, fornecedores e ingredientes; tipo `Quantity` | RF01, RF07 | Concluída |
-| F2 | Saldos por unidade, estoque mínimo, movimentações (entrada, perda, ajuste, transferência) e compras com recebimento | RF02 | Em revisão |
-| F3 | Cardápio com variações e ficha técnica; pedidos e baixa automática | RF04, RF05 | A planejar |
+| F2 | Saldos por unidade, estoque mínimo, movimentações (entrada, perda, ajuste, transferência) e compras com recebimento | RF02 | Concluída |
+| F3 | Cardápio com variações e ficha técnica; pedidos e baixa automática | RF04, RF05 | Em revisão |
 | F4 | Alerta de estoque baixo, relatórios (consumo, perdas, vendas), auditoria. Remove `legacy/` | RF03, RF06 | A planejar |
 | F5 | Previsão de compras e notificação externa (e-mail/WhatsApp) | RF08 | A planejar |
 
@@ -54,3 +54,15 @@ Cada fase entrega backend, telas, testes e documentação juntos, num ou mais PR
 - `GET /api/units/transfer-destinations`, para o gerente escolher o destino de uma transferência.
 - Frontend: telas de Estoque, Movimentações e Compras; seletor de unidade; diálogo de confirmação.
 - RF01 completo (quantidade mínima por unidade). RF02 completo, menos a saída por pedido, que chega com a F3.
+
+## F3: o que foi entregue
+
+- Backend: módulos `menu` e `orders`; migração V4 com `products`, `product_variants`, `recipe_items`, `orders` e `order_items`, e `order_id` em `stock_movements`.
+- Cardápio com variações (preço e ficha em cada uma), salvo inteiro num formulário; variação sai do cardápio sem ser apagada.
+- Pedidos com ciclo recebido → em preparo → concluído, ou cancelado; preço do momento em cada item.
+- Baixa automática pela ficha quando o pedido vai para o preparo, um movimento por ingrediente, com lock no pedido e nos saldos (teste de concorrência).
+- Estorno por movimento inverso `ORDER_REVERSAL`, ou descarte como desperdício, no cancelamento em preparo (ADR 013).
+- Consumo por pedido pode deixar o saldo negativo, com o alerta "Precisa de ajuste"; entradas sempre passam.
+- Frontend: telas de Cardápio e Pedidos; selo de ajuste no Estoque; estorno e código do pedido nas Movimentações.
+- Correção de teste: `UnitControllerTest` não apaga mais todas as unidades (quebrava quando os testes de concorrência commitavam dados antes dele).
+- RF04 e RF05 completos; RF02 completo (a saída por pedido chegou).
