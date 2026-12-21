@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.easyinventory.catalog.Supplier.SupplierData;
 import br.com.easyinventory.shared.api.PageResponse;
 import br.com.easyinventory.shared.api.SearchPattern;
+import br.com.easyinventory.shared.audit.AuditAction;
+import br.com.easyinventory.shared.audit.AuditEntity;
+import br.com.easyinventory.shared.audit.AuditEvent;
 import br.com.easyinventory.shared.domain.Cnpj;
 import br.com.easyinventory.shared.domain.Email;
 import br.com.easyinventory.shared.error.ConflictException;
@@ -26,9 +30,11 @@ import br.com.easyinventory.shared.error.NotFoundException;
 public class SupplierService {
 
     private final SupplierRepository supplierRepository;
+    private final ApplicationEventPublisher events;
 
-    public SupplierService(SupplierRepository supplierRepository) {
+    public SupplierService(SupplierRepository supplierRepository, ApplicationEventPublisher events) {
         this.supplierRepository = supplierRepository;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -48,32 +54,41 @@ public class SupplierService {
         if (data.cnpj() != null && supplierRepository.existsByCnpj(data.cnpj())) {
             throw cnpjTaken();
         }
-        return SupplierResponse.from(supplierRepository.save(Supplier.create(data)));
+        SupplierResponse created = SupplierResponse.from(supplierRepository.save(Supplier.create(data)));
+        events.publishEvent(AuditEvent.created(AuditEntity.SUPPLIER, created.id(), created.name(), created));
+        return created;
     }
 
     @Transactional
     public SupplierResponse update(UUID id, SupplierRequest request) {
         Supplier supplier = findById(id);
+        SupplierResponse before = SupplierResponse.from(supplier);
         SupplierData data = toData(request);
         if (data.cnpj() != null && supplierRepository.existsByCnpjAndIdNot(data.cnpj(), id)) {
             throw cnpjTaken();
         }
         supplier.update(data);
-        return SupplierResponse.from(supplier);
+        SupplierResponse after = SupplierResponse.from(supplier);
+        events.publishEvent(AuditEvent.updated(AuditEntity.SUPPLIER, id, after.name(), before, after));
+        return after;
     }
 
     @Transactional
     public SupplierResponse deactivate(UUID id) {
         Supplier supplier = findById(id);
         supplier.deactivate();
-        return SupplierResponse.from(supplier);
+        SupplierResponse response = SupplierResponse.from(supplier);
+        events.publishEvent(AuditEvent.of(AuditAction.DEACTIVATED, AuditEntity.SUPPLIER, id, response.name()));
+        return response;
     }
 
     @Transactional
     public SupplierResponse activate(UUID id) {
         Supplier supplier = findById(id);
         supplier.activate();
-        return SupplierResponse.from(supplier);
+        SupplierResponse response = SupplierResponse.from(supplier);
+        events.publishEvent(AuditEvent.of(AuditAction.ACTIVATED, AuditEntity.SUPPLIER, id, response.name()));
+        return response;
     }
 
     /** Fornecedor escolhido numa compra (módulo purchases): precisa existir e estar ativo. */

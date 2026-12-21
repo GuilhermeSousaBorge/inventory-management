@@ -26,6 +26,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import br.com.easyinventory.IntegrationTest;
 import br.com.easyinventory.TestData;
+import br.com.easyinventory.audit.AuditLogRepository;
 import br.com.easyinventory.shared.security.Role;
 import br.com.easyinventory.users.User;
 import br.com.easyinventory.users.UserRepository;
@@ -58,9 +59,17 @@ class AuthRefreshTest {
     @Autowired
     private JwtEncoder jwtEncoder;
 
+    @Autowired
+    private AuditLogRepository auditLogRepository;
+
+    /**
+     * Este teste não é @Transactional (o refresh precisa ver o que o login gravou), então
+     * limpa o banco à mão. A auditoria sai antes dos usuários porque aponta para eles (FK).
+     */
     @BeforeEach
     @AfterEach
     void cleanDatabase() {
+        auditLogRepository.deleteAll();
         refreshTokenRepository.deleteAll();
         userRepository.deleteAll();
     }

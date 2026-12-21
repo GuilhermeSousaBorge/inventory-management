@@ -7,6 +7,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -14,6 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.easyinventory.shared.api.PageResponse;
 import br.com.easyinventory.shared.api.SearchPattern;
+import br.com.easyinventory.shared.audit.AuditAction;
+import br.com.easyinventory.shared.audit.AuditEntity;
+import br.com.easyinventory.shared.audit.AuditEvent;
 import br.com.easyinventory.shared.error.ConflictException;
 import br.com.easyinventory.shared.error.InvalidDataException;
 import br.com.easyinventory.shared.error.NotFoundException;
@@ -33,9 +37,11 @@ import br.com.easyinventory.shared.security.CurrentUser;
 public class UnitService {
 
     private final UnitRepository unitRepository;
+    private final ApplicationEventPublisher events;
 
-    public UnitService(UnitRepository unitRepository) {
+    public UnitService(UnitRepository unitRepository, ApplicationEventPublisher events) {
         this.unitRepository = unitRepository;
+        this.events = events;
     }
 
     /**
@@ -68,7 +74,9 @@ public class UnitService {
         if (unitRepository.existsByNameIgnoreCase(request.name().trim())) {
             throw nameTaken();
         }
-        return UnitResponse.from(unitRepository.save(Unit.create(request.name(), request.address())));
+        UnitResponse created = UnitResponse.from(unitRepository.save(Unit.create(request.name(), request.address())));
+        events.publishEvent(AuditEvent.created(AuditEntity.UNIT, created.id(), created.name(), created));
+        return created;
     }
 
     /**
@@ -78,25 +86,32 @@ public class UnitService {
     @Transactional
     public UnitResponse update(UUID id, UnitRequest request) {
         Unit unit = findById(id);
+        UnitResponse before = UnitResponse.from(unit);
         if (unitRepository.existsByNameIgnoreCaseAndIdNot(request.name().trim(), id)) {
             throw nameTaken();
         }
         unit.update(request.name(), request.address());
-        return UnitResponse.from(unit);
+        UnitResponse after = UnitResponse.from(unit);
+        events.publishEvent(AuditEvent.updated(AuditEntity.UNIT, id, after.name(), before, after));
+        return after;
     }
 
     @Transactional
     public UnitResponse deactivate(UUID id) {
         Unit unit = findById(id);
         unit.deactivate();
-        return UnitResponse.from(unit);
+        UnitResponse response = UnitResponse.from(unit);
+        events.publishEvent(AuditEvent.of(AuditAction.DEACTIVATED, AuditEntity.UNIT, id, response.name()));
+        return response;
     }
 
     @Transactional
     public UnitResponse activate(UUID id) {
         Unit unit = findById(id);
         unit.activate();
-        return UnitResponse.from(unit);
+        UnitResponse response = UnitResponse.from(unit);
+        events.publishEvent(AuditEvent.of(AuditAction.ACTIVATED, AuditEntity.UNIT, id, response.name()));
+        return response;
     }
 
     /**
@@ -145,6 +160,40 @@ public class UnitService {
             return;
         }
         throw new InvalidDataException("Unidade inexistente ou desativada", "INVALID_UNIT");
+    }
+
+    /**
+     * As unidades em operação que a pessoa enxerga: todas as ativas para o admin; as ativas
+     * do vínculo para os demais. É o alcance dos alertas de estoque (F4): unidade
+     * desativada não opera, então não tem o que repor.
+     */
+    @Transactional(readOnly = true)
+    public Set<UUID> activeIdsVisibleTo(CurrentUser user) {
+        if (user.isAdmin()) {
+            return Set.copyOf(unitRepository.findActiveIds());
+        }
+        return activeAmong(user.unitIds());
+    }
+
+    /**
+     * As unidades cujo histórico a pessoa pode consultar (relatórios): o admin, todas,
+     * inclusive as desativadas; os demais, as ativas do vínculo (mesma regra de
+     * requireVisible).
+     */
+    @Transactional(readOnly = true)
+    public Set<UUID> idsVisibleTo(CurrentUser user) {
+        if (user.isAdmin()) {
+            return Set.copyOf(unitRepository.findAllIds());
+        }
+        return activeAmong(user.unitIds());
+    }
+
+    private Set<UUID> activeAmong(Set<UUID> unitIds) {
+        if (unitIds.isEmpty()) {
+            return Set.of();
+        }
+        return unitRepository.findAllByIdIn(unitIds).stream().filter(Unit::isActive).map(Unit::getId)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     /** Nomes de várias unidades numa consulta só (evita uma consulta por usuário numa lista). */

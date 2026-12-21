@@ -19,6 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.easyinventory.shared.api.PageResponse;
 import br.com.easyinventory.shared.api.SearchPattern;
+import br.com.easyinventory.shared.audit.AuditAction;
+import br.com.easyinventory.shared.audit.AuditEntity;
+import br.com.easyinventory.shared.audit.AuditEvent;
 import br.com.easyinventory.shared.domain.Email;
 import br.com.easyinventory.shared.error.ConflictException;
 import br.com.easyinventory.shared.error.InvalidDataException;
@@ -109,6 +112,9 @@ public class UserService {
             throw new InvalidDataException("A senha atual não confere", "WRONG_CURRENT_PASSWORD");
         }
         user.changePassword(passwordEncoder.encode(request.newPassword()));
+        // a senha nunca vai para a auditoria: só o fato de que mudou
+        events.publishEvent(AuditEvent.of(AuditAction.PASSWORD_CHANGED, AuditEntity.USER, user.getId(),
+                user.getName()));
     }
 
     // ---------- gestão (só admin; o controller garante) ----------
@@ -130,7 +136,9 @@ public class UserService {
         unitService.requireActive(unitIds);
         User user = User.create(request.name(), email, request.role(), unitIds,
                 passwordEncoder.encode(request.password()));
-        return toResponse(userRepository.save(user));
+        UserResponse created = toResponse(userRepository.save(user));
+        events.publishEvent(AuditEvent.created(AuditEntity.USER, created.id(), created.name(), created));
+        return created;
     }
 
     /**
@@ -141,6 +149,7 @@ public class UserService {
     @Transactional
     public UserResponse update(CurrentUser current, UUID id, UpdateUserRequest request) {
         User user = findById(id);
+        UserResponse before = toResponse(user);
         Email email = new Email(request.email());
         if (userRepository.existsByEmailAndIdNot(email, id)) {
             throw emailTaken();
@@ -158,7 +167,9 @@ public class UserService {
         if (roleChanged) {
             events.publishEvent(new UserAccessRevokedEvent(id));
         }
-        return toResponse(user);
+        UserResponse after = toResponse(user);
+        events.publishEvent(AuditEvent.updated(AuditEntity.USER, id, after.name(), before, after));
+        return after;
     }
 
     @Transactional
@@ -169,6 +180,7 @@ public class UserService {
         User user = findById(id);
         user.deactivate();
         events.publishEvent(new UserAccessRevokedEvent(id));
+        events.publishEvent(AuditEvent.of(AuditAction.DEACTIVATED, AuditEntity.USER, id, user.getName()));
         return toResponse(user);
     }
 
@@ -176,6 +188,7 @@ public class UserService {
     public UserResponse activate(UUID id) {
         User user = findById(id);
         user.activate();
+        events.publishEvent(AuditEvent.of(AuditAction.ACTIVATED, AuditEntity.USER, id, user.getName()));
         return toResponse(user);
     }
 
@@ -185,6 +198,7 @@ public class UserService {
         User user = findById(id);
         user.changePassword(passwordEncoder.encode(request.password()));
         events.publishEvent(new UserAccessRevokedEvent(id));
+        events.publishEvent(AuditEvent.of(AuditAction.PASSWORD_RESET, AuditEntity.USER, id, user.getName()));
     }
 
     // ---------- apoio ----------

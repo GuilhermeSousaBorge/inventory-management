@@ -1,6 +1,7 @@
 package br.com.easyinventory.stock;
 
 import java.time.ZonedDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,4 +39,25 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, UU
 
     /** As baixas de um pedido, que o estorno devolve exatamente (sem recalcular pela ficha). */
     List<StockMovement> findByOrderIdAndType(UUID orderId, MovementType type);
+
+    /**
+     * Soma dos movimentos por ingrediente e tipo, num período e num conjunto de unidades.
+     * É a base dos relatórios de consumo e perdas (F4): o banco agrupa e soma, e só as
+     * somas viajam para a aplicação (uma linha por ingrediente e tipo, e não uma por
+     * movimento). Usa o índice (unit_id, created_at).
+     *
+     * As quantidades saem com sinal, na medida base, como estão gravadas.
+     */
+    @Query("""
+            select new br.com.easyinventory.stock.MovementTotal(m.ingredientId, m.type, sum(m.quantity))
+            from StockMovement m
+            where m.unitId in :unitIds
+              and m.type in :types
+              and m.createdAt >= :from
+              and m.createdAt < :to
+            group by m.ingredientId, m.type
+            """)
+    List<MovementTotal> totalsByIngredient(@Param("unitIds") Collection<UUID> unitIds,
+            @Param("types") Collection<MovementType> types, @Param("from") ZonedDateTime from,
+            @Param("to") ZonedDateTime to);
 }

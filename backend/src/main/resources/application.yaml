@@ -28,6 +28,8 @@ spring:
     import: optional:file:../.env[.properties]
 
 app:
+  # Fuso da pizzaria: define onde começa e termina "um dia" nos relatórios e na auditoria
+  time-zone: ${APP_TIME_ZONE:America/Sao_Paulo}
   jwt:
     secret: ${JWT_SECRET}
     access-ttl: ${JWT_ACCESS_TTL:PT15M}

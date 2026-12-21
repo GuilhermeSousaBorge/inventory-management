@@ -2,12 +2,16 @@ package br.com.easyinventory.catalog;
 
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.easyinventory.shared.api.PageResponse;
 import br.com.easyinventory.shared.api.SearchPattern;
+import br.com.easyinventory.shared.audit.AuditAction;
+import br.com.easyinventory.shared.audit.AuditEntity;
+import br.com.easyinventory.shared.audit.AuditEvent;
 import br.com.easyinventory.shared.error.ConflictException;
 import br.com.easyinventory.shared.error.InvalidDataException;
 import br.com.easyinventory.shared.error.NotFoundException;
@@ -23,9 +27,11 @@ import br.com.easyinventory.shared.error.NotFoundException;
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
+    private final ApplicationEventPublisher events;
 
-    public CategoryService(CategoryRepository categoryRepository) {
+    public CategoryService(CategoryRepository categoryRepository, ApplicationEventPublisher events) {
         this.categoryRepository = categoryRepository;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -44,31 +50,41 @@ public class CategoryService {
         if (categoryRepository.existsByNameIgnoreCase(request.name().trim())) {
             throw nameTaken();
         }
-        return CategoryResponse.from(categoryRepository.save(Category.create(request.name(), request.description())));
+        Category category = categoryRepository.save(Category.create(request.name(), request.description()));
+        CategoryResponse created = CategoryResponse.from(category);
+        events.publishEvent(AuditEvent.created(AuditEntity.CATEGORY, created.id(), created.name(), created));
+        return created;
     }
 
     @Transactional
     public CategoryResponse update(UUID id, CategoryRequest request) {
         Category category = findById(id);
+        CategoryResponse before = CategoryResponse.from(category);
         if (categoryRepository.existsByNameIgnoreCaseAndIdNot(request.name().trim(), id)) {
             throw nameTaken();
         }
         category.update(request.name(), request.description());
-        return CategoryResponse.from(category);
+        CategoryResponse after = CategoryResponse.from(category);
+        events.publishEvent(AuditEvent.updated(AuditEntity.CATEGORY, id, after.name(), before, after));
+        return after;
     }
 
     @Transactional
     public CategoryResponse deactivate(UUID id) {
         Category category = findById(id);
         category.deactivate();
-        return CategoryResponse.from(category);
+        CategoryResponse response = CategoryResponse.from(category);
+        events.publishEvent(AuditEvent.of(AuditAction.DEACTIVATED, AuditEntity.CATEGORY, id, response.name()));
+        return response;
     }
 
     @Transactional
     public CategoryResponse activate(UUID id) {
         Category category = findById(id);
         category.activate();
-        return CategoryResponse.from(category);
+        CategoryResponse response = CategoryResponse.from(category);
+        events.publishEvent(AuditEvent.of(AuditAction.ACTIVATED, AuditEntity.CATEGORY, id, response.name()));
+        return response;
     }
 
     /**

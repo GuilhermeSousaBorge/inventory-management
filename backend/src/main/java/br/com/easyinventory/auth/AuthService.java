@@ -2,11 +2,14 @@ package br.com.easyinventory.auth;
 
 import java.time.Duration;
 import java.time.ZonedDateTime;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.easyinventory.shared.audit.AuditEvent;
 import br.com.easyinventory.shared.domain.Email;
 import br.com.easyinventory.users.UserResponse;
 import br.com.easyinventory.users.UserService;
@@ -24,19 +27,35 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final TokenService tokenService;
     private final Duration refreshTtl;
+    private final ApplicationEventPublisher events;
 
     public AuthService(UserService userService, RefreshTokenRepository refreshTokenRepository,
-            TokenService tokenService, @Value("${app.jwt.refresh-ttl}") Duration refreshTtl) {
+            TokenService tokenService, @Value("${app.jwt.refresh-ttl}") Duration refreshTtl,
+            ApplicationEventPublisher events) {
         this.userService = userService;
         this.refreshTokenRepository = refreshTokenRepository;
         this.tokenService = tokenService;
         this.refreshTtl = refreshTtl;
+        this.events = events;
     }
 
-    @Transactional
+    /**
+     * Toda tentativa vai para a auditoria (F4), certa ou errada.
+     *
+     * noRollbackFor: a senha errada termina numa exceção, e exceção desfaz a transação. Sem
+     * esta opção, o registro do "login recusado" seria desfeito junto, justamente o que mais
+     * interessa guardar (várias tentativas seguidas indicam alguém chutando senhas). Nada
+     * mais é gravado num login recusado, então manter a transação não tem efeito colateral.
+     */
+    @Transactional(noRollbackFor = InvalidCredentialsException.class)
     public Session login(LoginRequest request) {
-        UserResponse user = userService.authenticate(toEmail(request.email()), request.password())
-                .orElseThrow(InvalidCredentialsException::new);
+        UserResponse user = toEmail(request.email())
+                .flatMap(email -> userService.authenticate(email, request.password()))
+                .orElseThrow(() -> {
+                    events.publishEvent(AuditEvent.loginFailed(request.email().trim()));
+                    return new InvalidCredentialsException();
+                });
+        events.publishEvent(AuditEvent.loginSucceeded(user.id(), user.email()));
 
         String rawRefresh = tokenService.newRawToken();
         refreshTokenRepository.save(RefreshToken.issue(user.id(), tokenService.sha256(rawRefresh), nextExpiry()));
@@ -84,11 +103,12 @@ public class AuthService {
     }
 
     /** E-mail mal formatado no login responde igual a credencial errada. */
-    private Email toEmail(String value) {
+    /** E-mail mal formado é só mais um login recusado (vazio), sem explicar o motivo. */
+    private Optional<Email> toEmail(String value) {
         try {
-            return new Email(value);
+            return Optional.of(new Email(value));
         } catch (RuntimeException e) {
-            throw new InvalidCredentialsException();
+            return Optional.empty();
         }
     }
 }

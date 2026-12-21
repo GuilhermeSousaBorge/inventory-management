@@ -1,6 +1,7 @@
 package br.com.easyinventory.purchases;
 
 import java.math.BigDecimal;
+import java.time.ZonedDateTime;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -12,6 +13,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,9 @@ import br.com.easyinventory.purchases.Purchase.ItemData;
 import br.com.easyinventory.purchases.Purchase.PurchaseData;
 import br.com.easyinventory.purchases.PurchaseResponse.Names;
 import br.com.easyinventory.shared.api.PageResponse;
+import br.com.easyinventory.shared.audit.AuditAction;
+import br.com.easyinventory.shared.audit.AuditEntity;
+import br.com.easyinventory.shared.audit.AuditEvent;
 import br.com.easyinventory.shared.domain.Money;
 import br.com.easyinventory.shared.error.InvalidDataException;
 import br.com.easyinventory.shared.error.NotFoundException;
@@ -54,16 +59,18 @@ public class PurchaseService {
     private final IngredientService ingredientService;
     private final UserService userService;
     private final StockService stockService;
+    private final ApplicationEventPublisher events;
 
     public PurchaseService(PurchaseRepository purchaseRepository, UnitService unitService,
             SupplierService supplierService, IngredientService ingredientService, UserService userService,
-            StockService stockService) {
+            StockService stockService, ApplicationEventPublisher events) {
         this.purchaseRepository = purchaseRepository;
         this.unitService = unitService;
         this.supplierService = supplierService;
         this.ingredientService = ingredientService;
         this.userService = userService;
         this.stockService = stockService;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -91,12 +98,17 @@ public class PurchaseService {
         supplierService.requireActiveRef(request.supplierId());
         PurchaseData data = new PurchaseData(request.supplierId(), request.notes(),
                 itemsOf(request.items(), Set.of()));
-        return toResponse(purchaseRepository.save(Purchase.create(request.unitId(), data, user.id())));
+        PurchaseResponse created = toResponse(purchaseRepository.save(Purchase.create(request.unitId(), data,
+                user.id())));
+        events.publishEvent(AuditEvent.created(AuditEntity.PURCHASE, created.id(), labelOf(created), created)
+                .inUnit(created.unit().id()));
+        return created;
     }
 
     @Transactional
     public PurchaseResponse update(CurrentUser user, UUID id, UpdatePurchaseRequest request) {
         Purchase purchase = lockForChange(user, id);
+        PurchaseResponse before = toResponse(purchase);
         if (!purchase.getSupplierId().equals(request.supplierId())) {
             supplierService.requireActiveRef(request.supplierId());
         }
@@ -104,7 +116,10 @@ public class PurchaseService {
                 .collect(Collectors.toSet());
         purchase.update(new PurchaseData(request.supplierId(), request.notes(),
                 itemsOf(request.items(), alreadyInPurchase)));
-        return toResponse(purchase);
+        PurchaseResponse after = toResponse(purchase);
+        events.publishEvent(AuditEvent.updated(AuditEntity.PURCHASE, id, labelOf(after), before, after)
+                .inUnit(after.unit().id()));
+        return after;
     }
 
     /**
@@ -119,14 +134,45 @@ public class PurchaseService {
                 .map(item -> new PurchaseEntry(item.getIngredientId(), item.getQuantity()))
                 .toList();
         stockService.receivePurchase(purchase.getUnitId(), purchase.getId(), user.id(), entries);
-        return toResponse(purchase);
+        return closed(purchase, AuditAction.RECEIVED);
     }
 
     @Transactional
     public PurchaseResponse cancel(CurrentUser user, UUID id) {
         Purchase purchase = lockForChange(user, id);
         purchase.cancel(user.id());
-        return toResponse(purchase);
+        return closed(purchase, AuditAction.CANCELED);
+    }
+
+    /** Recebida ou cancelada: a auditoria só registra o fato, o resto já está na compra. */
+    private PurchaseResponse closed(Purchase purchase, AuditAction action) {
+        PurchaseResponse response = toResponse(purchase);
+        events.publishEvent(AuditEvent.of(action, AuditEntity.PURCHASE, purchase.getId(), labelOf(response))
+                .inUnit(purchase.getUnitId()));
+        return response;
+    }
+
+    /** Compra não tem nome: na auditoria ela aparece pelo fornecedor e pelo total ("Laticínios Sul, R$ 350,00"). */
+    private static String labelOf(PurchaseResponse purchase) {
+        return "%s, R$ %d,%02d".formatted(purchase.supplier().name(), purchase.totalCents() / 100,
+                purchase.totalCents() % 100);
+    }
+
+    // ---------- usado pelo módulo reports ----------
+
+    /**
+     * Custo médio ponderado de cada ingrediente, com as compras recebidas antes de until
+     * (o fim do período do relatório). Ingrediente que nunca foi comprado fica fora do
+     * mapa: o relatório mostra "sem custo", em vez de inventar um zero.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, AverageCost> averageCosts(Collection<UUID> ingredientIds, ZonedDateTime until) {
+        if (ingredientIds.isEmpty()) {
+            return Map.of();
+        }
+        return purchaseRepository.costTotals(ingredientIds, until).stream()
+                .collect(Collectors.toMap(PurchaseRepository.CostTotals::getIngredientId,
+                        row -> new AverageCost(row.getTotalCents(), row.getQuantity())));
     }
 
     // ---------- apoio ----------

@@ -16,8 +16,10 @@ import io.swagger.v3.oas.models.media.Schema;
  *
  * 1. Todo campo de um DTO de saída sempre vem na resposta, então ele é marcado como
  *    obrigatório; sem isso todos os campos chegariam opcionais no TypeScript. DTO de saída
- *    é, por convenção de nome: *Response, PageResponse*, e as referências curtas que vão
- *    dentro deles (*Summary, *Ref).
+ *    é, por convenção de nome: *Response, PageResponse*, as referências curtas que vão
+ *    dentro deles (*Summary, *Ref) e, desde a F4, os relatórios (*Report), as linhas
+ *    deles (*Line) e as mudanças da auditoria (*Change). DTO de entrada sempre termina
+ *    em *Request, então os dois grupos nunca se misturam.
  *
  * 2. "Obrigatório" quer dizer "a chave sempre vem", não "nunca é null". Campos que podem
  *    vir null levam @Schema(nullable = true) no record e saem como "tipo ou null"
@@ -27,6 +29,9 @@ import io.swagger.v3.oas.models.media.Schema;
  */
 @Configuration
 public class OpenApiConfig {
+
+    private static final List<String> OUTPUT_SUFFIXES = List.of("Response", "Summary", "Ref", "Report", "Line",
+            "Change");
 
     @Bean
     public OpenApiCustomizer responseFields() {
@@ -43,8 +48,7 @@ public class OpenApiConfig {
             return;
         }
         fixNullableRefs(schema.getProperties());
-        boolean isOutput = name.endsWith("Response") || name.startsWith("PageResponse")
-                || name.endsWith("Summary") || name.endsWith("Ref");
+        boolean isOutput = OUTPUT_SUFFIXES.stream().anyMatch(name::endsWith) || name.startsWith("PageResponse");
         if (!isOutput) {
             return;
         }
