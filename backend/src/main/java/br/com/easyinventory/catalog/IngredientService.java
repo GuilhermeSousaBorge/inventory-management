@@ -1,7 +1,11 @@
 package br.com.easyinventory.catalog;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -11,6 +15,7 @@ import br.com.easyinventory.catalog.Ingredient.IngredientData;
 import br.com.easyinventory.shared.api.PageResponse;
 import br.com.easyinventory.shared.api.SearchPattern;
 import br.com.easyinventory.shared.error.ConflictException;
+import br.com.easyinventory.shared.error.InvalidDataException;
 import br.com.easyinventory.shared.error.NotFoundException;
 
 /**
@@ -83,6 +88,44 @@ public class IngredientService {
         Ingredient ingredient = findById(id);
         ingredient.activate();
         return IngredientResponse.from(ingredient);
+    }
+
+    // ---------- usados pelos módulos stock e purchases ----------
+
+    /**
+     * Ingrediente para algo novo (compra, transferência): precisa existir e estar ativo.
+     * Responde 400 INVALID_INGREDIENT, e não 404, porque o erro está no corpo da requisição.
+     */
+    @Transactional(readOnly = true)
+    public IngredientSummary requireActive(UUID id) {
+        IngredientSummary ingredient = require(id);
+        if (ingredient.active()) {
+            return ingredient;
+        }
+        throw new InvalidDataException("O ingrediente %s está desativado".formatted(ingredient.name()),
+                "INVALID_INGREDIENT");
+    }
+
+    /**
+     * Ingrediente que só precisa existir. Perda e ajuste aceitam ingrediente desativado:
+     * sem isso, o saldo que sobrou de um item que saiu de linha nunca poderia ser zerado.
+     */
+    @Transactional(readOnly = true)
+    public IngredientSummary require(UUID id) {
+        return ingredientRepository.findById(id)
+                .map(IngredientSummary::from)
+                .orElseThrow(() -> new InvalidDataException("Ingrediente não encontrado", "INVALID_INGREDIENT"));
+    }
+
+    /** Vários ingredientes numa consulta só, para montar listas sem uma consulta por linha. */
+    @Transactional(readOnly = true)
+    public Map<UUID, IngredientSummary> summaries(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return ingredientRepository.findAllById(ids).stream()
+                .map(IngredientSummary::from)
+                .collect(Collectors.toMap(IngredientSummary::id, Function.identity()));
     }
 
     private Category categoryFor(Ingredient ingredient, UUID categoryId) {

@@ -1,6 +1,9 @@
 package br.com.easyinventory.catalog;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -71,6 +74,24 @@ public class SupplierService {
         Supplier supplier = findById(id);
         supplier.activate();
         return SupplierResponse.from(supplier);
+    }
+
+    /** Fornecedor escolhido numa compra (módulo purchases): precisa existir e estar ativo. */
+    @Transactional(readOnly = true)
+    public CatalogRef requireActiveRef(UUID id) {
+        Supplier supplier = requireActive(id);
+        return new CatalogRef(supplier.getId(), supplier.getName());
+    }
+
+    /** Nomes de vários fornecedores numa consulta só (lista de compras). */
+    @Transactional(readOnly = true)
+    public Map<UUID, CatalogRef> refs(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return supplierRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(Supplier::getId, supplier -> new CatalogRef(supplier.getId(),
+                        supplier.getName())));
     }
 
     /** Usado pelo IngredientService: fornecedor padrão precisa existir e estar ativo. */

@@ -1,0 +1,89 @@
+package br.com.easyinventory.stock;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
+
+/**
+ * Acesso à tabela stock_balances.
+ *
+ * Toda mudança de saldo segue dois passos, sempre nesta ordem:
+ *   1. insertIfMissing: garante que a linha existe;
+ *   2. findForUpdate: lê a linha travada (SELECT ... FOR UPDATE) até o fim da transação.
+ *
+ * Por que não "busca; se não achou, cria": duas requisições ao mesmo tempo para um
+ * ingrediente que ainda não tem saldo achariam "não existe" e as duas tentariam criar,
+ * e a segunda quebraria no índice único. O INSERT ... ON CONFLICT DO NOTHING é atômico
+ * no Postgres: a primeira cria, a segunda não faz nada, e as duas seguem para o lock.
+ */
+public interface StockBalanceRepository extends JpaRepository<StockBalance, UUID> {
+
+    @Modifying
+    @Query(value = """
+            insert into stock_balances (id, unit_id, ingredient_id, quantity)
+            values (:id, :unitId, :ingredientId, 0)
+            on conflict (unit_id, ingredient_id) do nothing
+            """, nativeQuery = true)
+    void insertIfMissing(@Param("id") UUID id, @Param("unitId") UUID unitId, @Param("ingredientId") UUID ingredientId);
+
+    /**
+     * Lock pessimista (PESSIMISTIC_WRITE = FOR UPDATE): outra transação que queira mexer
+     * no mesmo saldo espera esta terminar. É o que impede duas saídas simultâneas de
+     * lerem o mesmo saldo e deixarem o estoque negativo.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from StockBalance b where b.unitId = :unitId and b.ingredientId = :ingredientId")
+    Optional<StockBalance> findForUpdate(@Param("unitId") UUID unitId, @Param("ingredientId") UUID ingredientId);
+
+    /**
+     * Estoque de uma unidade: todos os ingredientes do catálogo, com o saldo quando existe
+     * (LEFT JOIN). Assim um ingrediente recém-cadastrado já aparece, com zero.
+     *
+     * Esta é a única consulta do módulo que lê tabelas do catalog (só leitura): a busca
+     * por nome, o filtro por categoria e a paginação precisam acontecer juntos no banco.
+     *
+     * Ingrediente desativado só aparece se ainda tiver saldo, para ninguém esquecer dele.
+     */
+    @Query(value = """
+            select new br.com.easyinventory.stock.StockRow(i.id, i.name, c.id, c.name, i.measureUnit, i.active,
+                   b.quantity, b.minimumQuantity)
+            from Ingredient i
+            join i.category c
+            left join StockBalance b on b.ingredientId = i.id and b.unitId = :unitId
+            where lower(i.name) like :pattern
+              and (:categoryId is null or c.id = :categoryId)
+              and (i.active = true or coalesce(b.quantity, 0) > 0)
+              and (:belowMinimum = false or b.quantity < b.minimumQuantity)
+            """, countQuery = """
+            select count(i)
+            from Ingredient i
+            join i.category c
+            left join StockBalance b on b.ingredientId = i.id and b.unitId = :unitId
+            where lower(i.name) like :pattern
+              and (:categoryId is null or c.id = :categoryId)
+              and (i.active = true or coalesce(b.quantity, 0) > 0)
+              and (:belowMinimum = false or b.quantity < b.minimumQuantity)
+            """)
+    Page<StockRow> searchStock(@Param("unitId") UUID unitId, @Param("pattern") String pattern,
+            @Param("categoryId") UUID categoryId, @Param("belowMinimum") boolean belowMinimum, Pageable pageable);
+
+    /** A mesma linha da consulta acima, para um ingrediente (resposta de PUT .../minimum). */
+    @Query("""
+            select new br.com.easyinventory.stock.StockRow(i.id, i.name, c.id, c.name, i.measureUnit, i.active,
+                   b.quantity, b.minimumQuantity)
+            from Ingredient i
+            join i.category c
+            left join StockBalance b on b.ingredientId = i.id and b.unitId = :unitId
+            where i.id = :ingredientId
+            """)
+    Optional<StockRow> findRow(@Param("unitId") UUID unitId, @Param("ingredientId") UUID ingredientId);
+}
