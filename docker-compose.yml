@@ -1,4 +1,4 @@
-# Serviços de apoio para desenvolvimento local (ADR 006).
+# Serviços de apoio para desenvolvimento local (ADR 006 e 015).
 # Uso: cp .env.example .env && docker compose up -d
 services:
   postgres:
@@ -17,6 +17,15 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Servidor de e-mail falso: recebe tudo e não entrega nada. Os e-mails aparecem em
+  # http://localhost:8025. Portas só em 127.0.0.1: ninguém da rede vê nem manda nada.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    container_name: easyinventory-mailpit
+    ports:
+      - "127.0.0.1:${SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
   pgdata:

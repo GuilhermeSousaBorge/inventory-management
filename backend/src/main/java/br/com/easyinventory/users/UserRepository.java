@@ -1,5 +1,7 @@
 package br.com.easyinventory.users;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -11,6 +13,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import br.com.easyinventory.shared.domain.Email;
+import br.com.easyinventory.shared.security.Role;
 
 /**
  * Acesso à tabela users. O Spring Data gera a consulta pelo nome do método:
@@ -41,4 +44,14 @@ public interface UserRepository extends JpaRepository<User, UUID> {
               and (:status is null or u.status = :status)
             """)
     Page<User> search(@Param("pattern") String pattern, @Param("status") UserStatus status, Pageable pageable);
+
+    /** Quem recebe o resumo diário do estoque (F5): ativo, do perfil certo e com o aviso ligado. */
+    @EntityGraph(attributePaths = "unitIds")
+    @Query("""
+            select u from User u
+            where u.status = br.com.easyinventory.users.UserStatus.ACTIVE
+              and u.stockSummaryEnabled = true
+              and u.role in :roles
+            """)
+    List<User> findStockSummaryRecipients(@Param("roles") Collection<Role> roles);
 }

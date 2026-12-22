@@ -8,8 +8,8 @@ Cada fase entrega backend, telas, testes e documentação juntos, num ou mais PR
 | F1 | Unidades e vínculo de usuários; gestão de usuários; cadastros de categorias, fornecedores e ingredientes; tipo `Quantity` | RF01, RF07 | Concluída |
 | F2 | Saldos por unidade, estoque mínimo, movimentações (entrada, perda, ajuste, transferência) e compras com recebimento | RF02 | Concluída |
 | F3 | Cardápio com variações e ficha técnica; pedidos e baixa automática | RF04, RF05 | Concluída |
-| F4 | Alerta de estoque baixo, relatórios (consumo, perdas, vendas), auditoria. Remove `legacy/` | RF03, RF06 | Em revisão |
-| F5 | Previsão de compras e notificação externa (e-mail/WhatsApp) | RF08 | A planejar |
+| F4 | Alerta de estoque baixo, relatórios (consumo, perdas, vendas), auditoria. Remove `legacy/` | RF03, RF06 | Concluída |
+| F5 | Previsão de compras e resumo diário do estoque por e-mail | RF08 | Em revisão |
 
 ## Requisitos originais
 
@@ -78,3 +78,12 @@ Cada fase entrega backend, telas, testes e documentação juntos, num ou mais PR
 - `OpenApiConfig`: os sufixos `*Report`, `*Line` e `*Change` também saem com campos obrigatórios.
 - Correção de teste: `AuthRefreshTest` apaga a auditoria antes dos usuários (chave estrangeira nova).
 - RF03 e RF06 completos.
+
+## F5: o que foi entregue
+
+- Backend: módulos `forecast` e `notifications`; migração V6 com `stock_summary_deliveries`, a preferência `stock_summary_enabled` em `users` e um índice parcial para o primeiro uso de cada ingrediente.
+- Previsão de compras por unidade: média de 28 dias, mínimo, saldo e compras pendentes, com custo estimado (ADR 015).
+- Resumo diário do estoque por e-mail para admins e gerentes, um por pessoa e por dia, com nova tentativa em caso de falha.
+- Envio por SMTP, configurável por variáveis de ambiente e desligado por padrão; Mailpit no Docker Compose para desenvolvimento.
+- Frontend: tela de Previsão, compra aberta já preenchida e a opção do resumo em "Minha conta".
+- RF08 completo.

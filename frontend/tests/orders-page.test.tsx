@@ -45,6 +45,7 @@ beforeEach(() => {
     role: "ATTENDANT",
     active: true,
     units: [],
+    stockSummaryEnabled: true,
   });
   vi.spyOn(unitsApi, "list").mockResolvedValue({
     content: [{ id: "unit-1", name: "Centro", address: null, active: true }],

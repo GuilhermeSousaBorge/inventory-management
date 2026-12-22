@@ -33,8 +33,13 @@ public class CatalogFixtures {
     }
 
     public Ingredient ingredient(String name, MeasureUnit unit) {
+        return ingredient(name, unit, null);
+    }
+
+    public Ingredient ingredient(String name, MeasureUnit unit, Supplier defaultSupplier) {
         Category category = categoryRepository.save(Category.create(unique("Categoria"), null));
-        return ingredientRepository.save(Ingredient.create(new IngredientData(unique(name), null, category, unit, null)));
+        return ingredientRepository.save(Ingredient.create(
+                new IngredientData(unique(name), null, category, unit, defaultSupplier)));
     }
 
     public Supplier supplier(String name) {

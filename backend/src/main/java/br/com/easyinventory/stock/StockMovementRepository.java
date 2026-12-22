@@ -60,4 +60,21 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, UU
     List<MovementTotal> totalsByIngredient(@Param("unitIds") Collection<UUID> unitIds,
             @Param("types") Collection<MovementType> types, @Param("from") ZonedDateTime from,
             @Param("to") ZonedDateTime to);
+
+    /**
+     * Primeiro uso de cada ingrediente na unidade, em todo o histórico (previsão, F5).
+     *
+     * Os tipos estão escritos na consulta, e não como parâmetro, de propósito: o Postgres só
+     * usa um índice parcial (stock_movements_usage_idx, V6) quando enxerga na consulta a
+     * mesma condição do índice.
+     */
+    @Query("""
+            select new br.com.easyinventory.stock.FirstUse(m.ingredientId, min(m.createdAt))
+            from StockMovement m
+            where m.unitId = :unitId
+              and m.type in (br.com.easyinventory.stock.MovementType.ORDER_CONSUMPTION,
+                             br.com.easyinventory.stock.MovementType.WASTE)
+            group by m.ingredientId
+            """)
+    List<FirstUse> firstUses(@Param("unitId") UUID unitId);
 }

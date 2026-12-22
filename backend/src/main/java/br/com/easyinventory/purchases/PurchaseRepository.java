@@ -72,6 +72,16 @@ public interface PurchaseRepository extends JpaRepository<Purchase, UUID> {
     List<CostTotals> costTotals(@Param("ingredientIds") Collection<UUID> ingredientIds,
             @Param("until") ZonedDateTime until);
 
+    /** Quantidades compradas e ainda não recebidas pela unidade (previsão de compras, F5). */
+    @Query("""
+            select new br.com.easyinventory.purchases.PendingQuantity(i.ingredientId, sum(i.quantity))
+            from PurchaseItem i
+            where i.purchase.unitId = :unitId
+              and i.purchase.status = br.com.easyinventory.purchases.PurchaseStatus.PENDING
+            group by i.ingredientId
+            """)
+    List<PendingQuantity> pendingQuantities(@Param("unitId") UUID unitId);
+
     /** Uma linha de costTotals. */
     interface CostTotals {
         UUID getIngredientId();

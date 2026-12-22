@@ -16,6 +16,10 @@ cp .env.example .env
 | `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL` | Backend | Validade dos tokens, no formato ISO 8601 (`PT15M` = 15 minutos, `P30D` = 30 dias) |
 | `COOKIE_SECURE` | Backend | `false` só em dev (http). Em produção `true`, para o cookie só trafegar em https |
 | `APP_TIME_ZONE` | Backend | Fuso da pizzaria (padrão `America/Sao_Paulo`): define onde começa e termina um dia nos relatórios e na auditoria |
+| `NOTIFICATIONS_ENABLED` | Backend | Liga o resumo diário por e-mail. Sem a variável, fica desligado |
+| `STOCK_SUMMARY_CRON` | Backend | Quando enviar (cron do Spring, com segundos), no fuso de `APP_TIME_ZONE` |
+| `APP_PUBLIC_URL` | Backend | Endereço do frontend, para os links do e-mail |
+| `MAIL_FROM`, `SMTP_*` | Backend (e a porta, no Compose) | Remetente e servidor de e-mail ([previsao-e-avisos.md](previsao-e-avisos.md#enviar-de-verdade-gmail)) |
 | `SEED_ADMIN_PASSWORD` | Backend (dev) | Senha do admin criado automaticamente em dev |
 | `API_INTERNAL_URL` | Frontend | Para onde o Next repassa `/api/*` |
 
@@ -25,7 +29,7 @@ cp .env.example .env
 
 ## Docker Compose
 
-`docker-compose.yml` sobe só o Postgres (ADR 006). Backend e frontend rodam direto na máquina, o que é mais rápido para desenvolver.
+`docker-compose.yml` sobe o Postgres (ADR 006) e o Mailpit, um servidor de e-mail falso que mostra as mensagens em `http://localhost:8025` (ADR 015). Backend e frontend rodam direto na máquina, o que é mais rápido para desenvolver.
 
 ```bash
 docker compose up -d     # sobe

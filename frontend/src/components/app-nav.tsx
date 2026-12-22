@@ -31,6 +31,7 @@ const LINKS: NavLink[] = [
   { href: "/estoque", label: "Estoque", visible: everyone, alerts: true },
   { href: "/movimentacoes", label: "Movimentações", visible: everyone },
   { href: "/compras", label: "Compras", visible: can.managePurchases },
+  { href: "/previsao", label: "Previsão", visible: can.viewForecast },
   { href: "/relatorios", label: "Relatórios", visible: can.viewReports },
   { href: "/cardapio", label: "Cardápio", visible: everyone },
   { href: "/ingredientes", label: "Ingredientes", visible: everyone },

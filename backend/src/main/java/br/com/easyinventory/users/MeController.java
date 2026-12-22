@@ -14,7 +14,8 @@ import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 
 /**
- * O usuário logado: quem é (o front descobre a sessão por aqui) e a troca da própria senha.
+ * O usuário logado: quem é (o front descobre a sessão por aqui),
+ * a troca da própria senha e os avisos que ela quer receber.
  * Qualquer perfil pode usar.
  */
 @RestController
@@ -37,5 +38,11 @@ public class MeController {
     public void changePassword(@Parameter(hidden = true) @AuthenticationPrincipal CurrentUser current,
             @RequestBody @Valid ChangePasswordRequest request) {
         userService.changeOwnPassword(current, request);
+    }
+
+    @PutMapping("/notifications")
+    public UserResponse changeNotifications(@Parameter(hidden = true) @AuthenticationPrincipal CurrentUser current,
+            @RequestBody @Valid NotificationSettingsRequest request) {
+        return userService.changeNotifications(current, request);
     }
 }

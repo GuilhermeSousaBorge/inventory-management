@@ -27,6 +27,7 @@ import br.com.easyinventory.shared.error.ConflictException;
 import br.com.easyinventory.shared.error.InvalidDataException;
 import br.com.easyinventory.shared.error.NotFoundException;
 import br.com.easyinventory.shared.security.CurrentUser;
+import br.com.easyinventory.shared.security.Role;
 import br.com.easyinventory.units.UnitService;
 import br.com.easyinventory.units.UnitSummary;
 
@@ -115,6 +116,30 @@ public class UserService {
         // a senha nunca vai para a auditoria: só o fato de que mudou
         events.publishEvent(AuditEvent.of(AuditAction.PASSWORD_CHANGED, AuditEntity.USER, user.getId(),
                 user.getName()));
+    }
+
+    /** Liga ou desliga o resumo diário do estoque. Preferência pessoal: não entra na auditoria. */
+    @Transactional
+    public UserResponse changeNotifications(CurrentUser current, NotificationSettingsRequest request) {
+        User user = findById(current.id());
+        user.chooseStockSummary(request.stockSummaryEnabled());
+        return toResponse(user);
+    }
+
+    // ---------- usado pelo módulo notifications ----------
+
+    /**
+     * Destinatários do resumo do estoque: admins e gerentes ativos que não desligaram o
+     * aviso. O CurrentUser vai junto para o resumo respeitar o mesmo alcance da tela (o
+     * gerente só recebe as unidades dele).
+     */
+    @Transactional(readOnly = true)
+    public List<StockSummaryRecipient> stockSummaryRecipients() {
+        return userRepository.findStockSummaryRecipients(Set.of(Role.ADMIN, Role.MANAGER)).stream()
+                .map(user -> new StockSummaryRecipient(
+                        new CurrentUser(user.getId(), user.getRole(), user.getUnitIds()), user.getName(),
+                        user.getEmail()))
+                .toList();
     }
 
     // ---------- gestão (só admin; o controller garante) ----------

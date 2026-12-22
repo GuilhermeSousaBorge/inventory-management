@@ -106,7 +106,7 @@ public class IngredientService {
         return response;
     }
 
-    // ---------- usados pelos módulos stock e purchases ----------
+    // ---------- usados por outros módulos ----------
 
     /**
      * Ingrediente para algo novo (compra, transferência): precisa existir e estar ativo.
@@ -142,6 +142,20 @@ public class IngredientService {
         return ingredientRepository.findAllById(ids).stream()
                 .map(IngredientSummary::from)
                 .collect(Collectors.toMap(IngredientSummary::id, Function.identity()));
+    }
+
+    /**
+     * Fornecedor padrão de cada ingrediente (previsão de compras). Fornecedor desativado
+     * fica fora do mapa, porque uma compra nova com ele seria recusada.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, CatalogRef> activeDefaultSuppliers(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return ingredientRepository.findWithActiveSupplier(ids).stream()
+                .collect(Collectors.toMap(Ingredient::getId, ingredient -> new CatalogRef(
+                        ingredient.getDefaultSupplier().getId(), ingredient.getDefaultSupplier().getName())));
     }
 
     private Category categoryFor(Ingredient ingredient, UUID categoryId) {

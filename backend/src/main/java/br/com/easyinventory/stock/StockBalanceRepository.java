@@ -1,6 +1,7 @@
 package br.com.easyinventory.stock;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -135,4 +136,12 @@ public interface StockBalanceRepository extends JpaRepository<StockBalance, UUID
               and b.quantity < b.minimumQuantity
             """)
     long countBelowMinimum(@Param("unitIds") Collection<UUID> unitIds);
+
+    /** Saldo e mínimo de tudo o que a unidade já movimentou (previsão de compras, F5). */
+    @Query("""
+            select new br.com.easyinventory.stock.StockLevel(b.ingredientId, b.quantity, b.minimumQuantity)
+            from StockBalance b
+            where b.unitId = :unitId
+            """)
+    List<StockLevel> findLevels(@Param("unitId") UUID unitId);
 }

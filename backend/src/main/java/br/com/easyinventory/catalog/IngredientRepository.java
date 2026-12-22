@@ -1,5 +1,7 @@
 package br.com.easyinventory.catalog;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -35,4 +37,13 @@ public interface IngredientRepository extends JpaRepository<Ingredient, UUID> {
             """)
     Page<Ingredient> search(@Param("pattern") String pattern, @Param("active") Boolean active,
             @Param("categoryId") UUID categoryId, Pageable pageable);
+
+    /** Só os que têm fornecedor padrão ativo, com ele já carregado (JOIN FETCH evita o N+1). */
+    @Query("""
+            select i from Ingredient i
+            join fetch i.defaultSupplier s
+            where i.id in :ids
+              and s.active = true
+            """)
+    List<Ingredient> findWithActiveSupplier(@Param("ids") Collection<UUID> ids);
 }

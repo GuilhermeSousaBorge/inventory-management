@@ -67,9 +67,15 @@ Os testes usam `.with(csrf())` para não precisar buscar o token a cada chamada.
 
 Os testes de concorrência (`StockConcurrencyTest`, `OrderConcurrencyTest`) commitam de verdade: unidades com saldo, movimentos e pedidos ficam no banco até o fim da execução. Um teste que apague tabelas inteiras (`unitRepository.deleteAll()`) quebra na chave estrangeira, e só quando roda depois deles. Foi o que aconteceu com o `UnitControllerTest` na F3. Por isso nenhum teste apaga dados dos outros: quem precisa contar registros usa um prefixo próprio na busca, e quem procura o seu usa o id.
 
-### Armadilha: a auditoria aponta para os usuários
+### Armadilha: apagar usuários
 
-Desde a F4, criar, editar ou entrar no sistema grava uma linha em `audit_log`, que tem chave estrangeira para `users`. O `AuthRefreshTest`, que não é `@Transactional` e apaga os usuários entre um teste e outro, passou a quebrar na chave estrangeira. Ele agora apaga a auditoria antes (`auditLogRepository.deleteAll()`). Qualquer teste novo que apague usuários precisa fazer o mesmo.
+Quase toda tabela aponta para `users`: auditoria, sessões, movimentos, pedidos, envios do resumo. O `AuthRefreshTest`, que não é `@Transactional`, apagava **todos** os usuários entre um teste e outro. Isso passava ou quebrava conforme a ordem das classes: se um teste de concorrência rodava antes, os movimentos dele apontavam para usuários que não podiam sair. A ordem depende do sistema de arquivos, então passava numa máquina e falhava no CI. Agora ele apaga só o próprio usuário, pelo e-mail, com a auditoria e os tokens dele antes.
+
+Para procurar esse tipo de dependência, rode a suíte em outra ordem: `./mvnw verify -Dsurefire.runOrder=reversealphabetical`.
+
+### `RecordingChannel`: nenhum e-mail sai dos testes
+
+O `RecordingChannel` entra pelo `@IntegrationTest` com `@Primary` e toma o lugar do `EmailChannel`: anota os resumos em vez de enviar. `failFor(email)` simula uma falha. Como o contexto do Spring é compartilhado, quem usa chama `reset()` antes e procura os avisos pelo e-mail da pessoa.
 
 ### Nomes dos testes
 
@@ -85,6 +91,8 @@ Vitest com Testing Library, em ambiente `jsdom` (um navegador simulado).
 - `tests/resource.test.ts`, `tests/form-errors.test.tsx`, `tests/users-schema.test.ts`: a fábrica de chamadas, o erro do backend indo para o campo certo e as regras do formulário de usuário.
 - `tests/stock-page.test.tsx`, `tests/purchase-schema.test.ts`, `tests/format.test.ts`: a tela de estoque por perfil (e o selo "Precisa de ajuste"), as regras do formulário de compra e a leitura de números em pt-BR ("1,5", "R$ 12,90").
 - `tests/orders-page.test.tsx`, `tests/order-schema.test.ts`: as ações que cada situação do pedido oferece, e as regras dos formulários de pedido, cancelamento e produto.
+
+- `tests/forecast-page.test.tsx`, `tests/notification-settings.test.tsx`: a tela de previsão (grupos, compra preenchida, dias inválidos) e a opção do resumo por e-mail.
 
 **Testing Library:** busca elementos como o usuário os vê (`getByLabelText("E-mail")`, `getByRole("button", { name: "Entrar" })`), não por classe CSS. Isso também verifica a acessibilidade.
 

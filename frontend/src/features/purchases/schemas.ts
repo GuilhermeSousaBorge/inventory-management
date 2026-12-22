@@ -37,3 +37,12 @@ export const purchaseSchema = z
   });
 
 export type PurchaseFormValues = z.infer<typeof purchaseSchema>;
+
+/** Valores para abrir uma compra nova já preenchida (vem da previsão de compras). */
+export type PurchaseDraft = Pick<
+  PurchaseFormValues,
+  "unitId" | "supplierId" | "items"
+> & {
+  /** Nomes dos ingredientes, para aparecerem mesmo se não couberem na lista de opções. */
+  ingredients: { id: string; name: string }[];
+};

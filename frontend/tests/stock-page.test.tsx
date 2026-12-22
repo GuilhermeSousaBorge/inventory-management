@@ -18,6 +18,7 @@ function renderAs(role: User["role"]) {
     role,
     active: true,
     units: [],
+    stockSummaryEnabled: true,
   });
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },

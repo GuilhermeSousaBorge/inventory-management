@@ -23,6 +23,22 @@ spring:
         default-page-size: 20
         max-page-size: 100
 
+  # Servidor de e-mail (SMTP). O padrão é o Mailpit do docker-compose, que só captura.
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      # required: se o servidor não oferecer criptografia, falha em vez de mandar a senha aberta
+      mail.smtp.starttls.required: ${SMTP_STARTTLS:false}
+      # sem limite (o padrão do JavaMail), um servidor travado prenderia o envio para sempre
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+
   # Lê o ../.env quando roda com ./mvnw spring-boot:run de dentro de backend/
   config:
     import: optional:file:../.env[.properties]
@@ -30,6 +46,14 @@ spring:
 app:
   # Fuso da pizzaria: define onde começa e termina "um dia" nos relatórios e na auditoria
   time-zone: ${APP_TIME_ZONE:America/Sao_Paulo}
+  # Endereço do frontend, para os links dos e-mails
+  public-url: ${APP_PUBLIC_URL:http://localhost:3000}
+  notifications:
+    # Desligado por padrão: só liga onde há servidor de e-mail configurado
+    enabled: ${NOTIFICATIONS_ENABLED:false}
+    mail-from: ${MAIL_FROM:Easy Inventory <estoque@easyinventory.local>}
+    # 8h às 11h45, a cada 15 min; ninguém recebe duas vezes (veja StockSummarySchedule)
+    stock-summary-cron: "${STOCK_SUMMARY_CRON:0 0/15 8-11 * * *}"
   jwt:
     secret: ${JWT_SECRET}
     access-ttl: ${JWT_ACCESS_TTL:PT15M}
@@ -45,6 +69,11 @@ springdoc:
     path: /swagger-ui
 
 management:
+  # O starter de e-mail inclui o SMTP no /actuator/health. Sem isto, o e-mail fora do ar
+  # marcaria a API inteira como fora do ar, e ela funciona sem ele.
+  health:
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:
